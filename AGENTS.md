@@ -155,3 +155,15 @@ project/
 ### 4. Conductor vs. Orchestrator Modes
 - **Policy:** Operate in **Orchestrator Mode** for well-defined, autonomous tasks (delegating goals and reviewing final diffs).
 - **Exceptions:** Switch to **Conductor Mode** (step-by-step guidance and continuous diff inspection) for complex, unfamiliar, or high-risk architectural changes.
+
+## Guardrails
+- Never run `git push`, `git commit --amend`, or force pushes without asking first, unless the user explicitly authorizes it in the request.
+- Never modify files under /infra or /migrations without explicit confirmation, unless the task itself requires it and the user approves the change.
+- Don't delete tests to make a build pass. Fix the code or flag the test as broken.
+
+## Commands
+- Install: `composer install`
+- Test (all apps, via the root `codeception.yml`): `vendor/bin/codecept run`
+- Test (single app, unit suite only): `cd common && ../vendor/bin/codecept run unit` (same pattern for `frontend/` and `backend/`)
+- Static analysis: `vendor/bin/phpstan analyze` (level 9 via the root `phpstan.neon`)
+- Dev server: `php yii serve`

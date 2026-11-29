@@ -11,12 +11,67 @@ use yii\base\Widget;
  * a value filter (inline checkboxes/radios or a combo box when more than 3 values
  * are provided) and an optional free-text search form.
  *
- * Usage:
- * <?= \common\widgets\TableFilter::widget([
- *     'filterArray' => \common\components\AppStatus::getUserStatus(),
- *     'multipleValues' => true,
- *     'searchString' => true,
- * ]) ?>
+ * COOKBOOK - how to add a filter to another table (see the User and Player
+ * index views, controllers and ajax views for complete working examples of
+ * every step):
+ *
+ * 1. Declare the allowed values in `common/components/AppStatus.php` (or the
+ *    component owning the domain values):
+ *      - a label map (filter => label) used to render the controls:
+ *            public static function getXxxStatus(): array
+ *            {
+ *                return [self::ACTIVE->value => self::ACTIVE->getLabel(), ...];
+ *            }
+ *      - a plain whitelist used to validate what the client posts:
+ *            public static function getValuesForXxx(): array
+ *            {
+ *                return [self::ACTIVE->value, ...];
+ *            }
+ *
+ * 2. In the table's index view (e.g. `backend/views/xxx/index.php`), render the
+ *    widget above the AJAX container and declare the AJAX route:
+ *      <?= \common\widgets\TableFilter::widget([
+ *          'filterArray' => \common\components\AppStatus::getXxxStatus(),
+ *          'multipleValues' => true,   // several statuses at once
+ *          'searchString' => false,    // true adds the free-text search form
+ *      ]) ?>
+ *      <?= \common\widgets\AjaxContainer::widget(['name' => 'ajaxContainer']) ?>
+ *      <?= $this->renderFile('@app/views/layouts/snippets/ajax-params.php', [
+ *          'route' => 'xxx/ajax',
+ *      ]) ?>
+ *    Optional parameters: `filterName` (input name collected by the JS loader,
+ *    default 'application'), `searchId` (default 'routeSearch'),
+ *    `searchPlaceholder`, and `onLoad` (JS call executed on change; the default
+ *    calls `TableFilterManager.loadGenericAjaxTable(0, "{filterName}",
+ *    "{searchId}")`, see `common/web/js/table-filter.js`).
+ *
+ * 3. In the controller's AJAX action (e.g. `XxxController::actionAjax()`),
+ *    validate and apply what the client posts - without this step the widget
+ *    renders but the table reloads unfiltered:
+ *      $statuses = AjaxRequest::postedStatuses(
+ *          $this->request->post('applications'),
+ *          AppStatus::getValuesForXxx(),
+ *      );
+ *      $param = ['modelName' => 'Xxx'];
+ *      if ($statuses !== null) {
+ *          $param['filter'] = ['status' => $statuses]; // 'status' = the DB column
+ *      }
+ *      $ajaxRequest = new AjaxRequest($param);
+ *      if ($ajaxRequest->makeResponse(Yii::$app->request)) {
+ *          return $ajaxRequest->response;
+ *      }
+ *
+ * 4. In the AJAX partial view (e.g. `backend/views/xxx/ajax/index.php`), render
+ *    the rows and have the Pagination widget drive the same manager as the
+ *    filter, so page changes keep the active filter:
+ *      <?= \common\widgets\Pagination::widget([
+ *          'page' => $page,
+ *          'pageCount' => $pageCount,
+ *          'limit' => $limit,
+ *          'manager' => 'TableFilterManager',
+ *      ]) ?>
+ *    Tables with a custom loader subclass the manager instead (see
+ *    `backend/web/js/access-right.js` for an AccessRightManager example).
  */
 class TableFilter extends Widget
 {
@@ -46,7 +101,8 @@ class TableFilter extends Widget
 
     /**
      * @var string $filterName Name of the filter inputs, as selected by the generic
-     * AJAX table loader (e.g. AccessRightManager collects input[type=checkbox][name=application]).
+     * AJAX table loader (e.g. TableFilterManager collects the checked inputs and the
+     * selected options named filterName).
      */
     public string $filterName = 'application';
 
@@ -62,8 +118,8 @@ class TableFilter extends Widget
 
     /**
      * @var string|null $onLoad JavaScript call executed when a filter value changes or the
-     * search form is submitted. When omitted, the generic AccessRightManager loader is
-     * called with the configured filterName and searchId.
+     * search form is submitted. When omitted, the generic TableFilterManager loader
+     * (common/web/js/table-filter.js) is called with the configured filterName and searchId.
      */
     public ?string $onLoad = null;
 
@@ -97,7 +153,7 @@ class TableFilter extends Widget
     {
         $filterName = str_replace(["\"", "'", " "], '', trim($this->filterName));
         $searchId = str_replace(["\"", "'", " "], '', trim($this->searchId));
-        return "AccessRightManager.loadGenericAjaxTable(0, \"{$filterName}\", \"{$searchId}\");";
+        return "TableFilterManager.loadGenericAjaxTable(0, \"{$filterName}\", \"{$searchId}\");";
     }
 
     /**

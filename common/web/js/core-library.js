@@ -166,8 +166,16 @@ class LanguageManager {
 
 // Add this new class to handle table operations
 class TableManager {
+    // Stale-request guard shared by every AJAX table loader (TableManager and
+    // TableFilterManager, subclasses included): overlapping requests, from any
+    // combination of filter/search, pagination and initial page loads, must
+    // invalidate each other so only the latest response is rendered.
+    static lastRequestId = 0;
+
     static loadGenericAjaxTable(pageNumber) {
         Logger.log(1, 'loadGenericAjaxTable', `pageNumber=${pageNumber}`);
+
+        const requestId = ++TableManager.lastRequestId;
 
         const params = {
             page: pageNumber,
@@ -189,6 +197,9 @@ class TableManager {
             data: params,
             successCallback: (response) => {
                 Logger.log(4, 'loadGenericAjaxTable', `response=${Object.values(response)}`);
+                if (requestId !== TableManager.lastRequestId) {
+                    return;
+                }
                 $("#limit").html(response.limit);
                 $(`#${params.container}`).html(response.content);
                 window.location.href = "#top";
@@ -336,7 +347,11 @@ class UserManager {
 class LayoutInitializer {
     static initAjaxPage() {
         $(document).ready(() => {
-            if (typeof TableManager !== 'undefined' && TableManager.loadGenericAjaxTable) {
+            // Prefer TableFilterManager so the initial load shares the request
+            // guard of the filter/pagination loads and cannot overwrite them
+            if (typeof TableFilterManager !== 'undefined' && TableFilterManager.loadGenericAjaxTable) {
+                TableFilterManager.loadGenericAjaxTable(0);
+            } else if (typeof TableManager !== 'undefined' && TableManager.loadGenericAjaxTable) {
                 TableManager.loadGenericAjaxTable(0);
             } else {
                 console.error('TableManager or loadGenericAjaxTable method not found.');
