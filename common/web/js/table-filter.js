@@ -5,13 +5,14 @@
  * Widget managers subclass it to override the toast title or the load behavior.
  */
 class TableFilterManager {
-    static lastRequestId = 0;
     static lastFilterName = null;
     static lastSearchId = null;
     static toastTitle = 'Table';
 
-    // The stale-request guard is shared by all managers (subclasses included):
-    // overlapping filter/search and pagination requests must invalidate each other.
+    // The stale-request guard is shared with TableManager (core-library.js):
+    // overlapping requests from any loader (initial page load, filter/search,
+    // pagination) must invalidate each other. core-library.js is always loaded
+    // first, so TableManager is defined here.
 
     static loadGenericAjaxTable(pageNumber, filterName = null, searchId = null) {
         if (filterName !== null) {
@@ -25,7 +26,7 @@ class TableFilterManager {
 
         Logger.log(1, 'loadGenericAjaxTable', `pageNumber=${pageNumber}, filterName=${resolvedFilterName}, searchId=${resolvedSearchId}`);
 
-        const requestId = ++TableFilterManager.lastRequestId;
+        const requestId = ++TableManager.lastRequestId;
 
         const params = {
             page: pageNumber,
@@ -48,7 +49,7 @@ class TableFilterManager {
             data: params,
             successCallback: (response) => {
                 Logger.log(4, 'loadGenericAjaxTable', `response=${Object.values(response)}`);
-                if (requestId !== TableFilterManager.lastRequestId) {
+                if (requestId !== TableManager.lastRequestId) {
                     return;
                 }
                 if (response.error) {
@@ -59,7 +60,7 @@ class TableFilterManager {
                 window.location.href = "#top";
             },
             errorCallback: (response) => {
-                if (requestId !== TableFilterManager.lastRequestId) {
+                if (requestId !== TableManager.lastRequestId) {
                     return;
                 }
                 ToastManager.show(this.toastTitle, response.msg, 'error');

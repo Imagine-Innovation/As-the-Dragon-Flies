@@ -166,8 +166,16 @@ class LanguageManager {
 
 // Add this new class to handle table operations
 class TableManager {
+    // Stale-request guard shared by every AJAX table loader (TableManager and
+    // TableFilterManager, subclasses included): overlapping requests, from any
+    // combination of filter/search, pagination and initial page loads, must
+    // invalidate each other so only the latest response is rendered.
+    static lastRequestId = 0;
+
     static loadGenericAjaxTable(pageNumber) {
         Logger.log(1, 'loadGenericAjaxTable', `pageNumber=${pageNumber}`);
+
+        const requestId = ++TableManager.lastRequestId;
 
         const params = {
             page: pageNumber,
@@ -189,6 +197,9 @@ class TableManager {
             data: params,
             successCallback: (response) => {
                 Logger.log(4, 'loadGenericAjaxTable', `response=${Object.values(response)}`);
+                if (requestId !== TableManager.lastRequestId) {
+                    return;
+                }
                 $("#limit").html(response.limit);
                 $(`#${params.container}`).html(response.content);
                 window.location.href = "#top";
