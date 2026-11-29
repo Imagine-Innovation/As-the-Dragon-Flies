@@ -157,8 +157,8 @@ project/
 - **Exceptions:** Switch to **Conductor Mode** (step-by-step guidance and continuous diff inspection) for complex, unfamiliar, or high-risk architectural changes.
 
 ## Guardrails
-- Never run `git push`, `git commit --amend`, or force pushes without asking first.
-- Never modify files under /infra or /migrations without explicit confirmation.
+- Never run `git push`, `git commit --amend`, or force pushes without asking first, unless the user explicitly authorizes it in the request.
+- Never modify files under /infra or /migrations without explicit confirmation, unless the task itself requires it and the user approves the change.
 - Don't delete tests to make a build pass. Fix the code or flag the test as broken.
 
 ## Commands
