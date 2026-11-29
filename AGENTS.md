@@ -163,6 +163,7 @@ project/
 
 ## Commands
 - Install: `composer install`
-- Test: `vendor/bin/phpunit`
-- Lint: `vendor/bin/php-cs-fixer fix`
+- Test (all apps, via the root `codeception.yml`): `vendor/bin/codecept run`
+- Test (single app, unit suite only): `cd common && ../vendor/bin/codecept run unit` (same pattern for `frontend/` and `backend/`)
+- Static analysis: `vendor/bin/phpstan analyze` (level 9 via the root `phpstan.neon`)
 - Dev server: `php yii serve`
