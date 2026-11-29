@@ -3,10 +3,14 @@
 namespace common\components\gameplay;
 
 use common\helpers\DiceRoller;
+use common\helpers\LocalizeMessageHelper;
+use common\models\events\EventFactory;
 use common\models\Item;
+use common\models\Level;
 use common\models\Outcome;
 use common\models\Player;
 use common\models\PlayerAbility;
+use common\models\PlayerItem;
 use common\models\Quest;
 use common\models\QuestPlayer;
 use common\models\Weapon;
@@ -123,7 +127,8 @@ class PlayerManager extends BaseManager
      *      hpLoss: int,
      *      gainedXp: int,
      *      gainedGp: int,
-     *      gainedItems: non-empty-array<Item>|array{}
+     *      gainedItems: non-empty-array<Item>|array{},
+     *      levelUp: array{previousLevelId: int, previousLevelName: string, newLevelId: int, newLevelName: string, proficiencyBonus: int}|null
      *  } $stats
      */
     public array $stats = [
@@ -131,6 +136,7 @@ class PlayerManager extends BaseManager
         'gainedXp' => 0,
         'gainedGp' => 0,
         'gainedItems' => [],
+        'levelUp' => null,
     ];
 
     /**
@@ -161,6 +167,7 @@ class PlayerManager extends BaseManager
             'gainedXp' => 0,
             'gainedGp' => 0,
             'gainedItems' => [],
+            'levelUp' => null,
         ];
     }
 
@@ -172,7 +179,7 @@ class PlayerManager extends BaseManager
     private function getLevelId(int $xp): int
     {
         Yii::debug("*** debug *** getLevelId - xp={$xp}");
-        $level = \common\models\Level::find()
+        $level = Level::find()
                 ->where(['<=', 'xp_min', $xp])
                 ->andWhere(['>', 'xp_max', $xp])
                 ->one();
@@ -197,12 +204,121 @@ class PlayerManager extends BaseManager
 
         $newLevelId = $this->getLevelId($newXP);
         if ($newLevelId <> $player->level_id) {
+            $previousLevelId = (int) $player->level_id;
             $updateSetStatement['level_id'] = $newLevelId;
-
-            // TODO : Alert the player that he has reached a new level
+            $this->processLevelUp($player, $previousLevelId, $newLevelId);
         }
 
         return $updateSetStatement;
+    }
+
+    /**
+     * Handles a level change: keeps the in-memory player consistent for the
+     * subsequent XP evaluations, recalculates the derived bonuses and
+     * modifiers, records the change in the stats and notifies the other
+     * players of the quest.
+     *
+     * @param Player $player
+     * @param int $previousLevelId
+     * @param int $newLevelId
+     * @return void
+     */
+    private function processLevelUp(Player &$player, int $previousLevelId, int $newLevelId): void
+    {
+        Yii::debug("*** debug *** processLevelUp - playerId={$player->id}, previousLevelId={$previousLevelId}, newLevelId={$newLevelId}");
+
+        $previousLevel = Level::findOne($previousLevelId);
+        $newLevel = Level::findOne($newLevelId);
+
+        // Keep the in-memory player in sync so that a further XP gain within
+        // the same action is evaluated against the new level
+        $player->level_id = $newLevelId;
+
+        if ($newLevel === null) {
+            return;
+        }
+
+        $this->recalculateBonusesAndModifiers($player, (int) $newLevel->proficiency_bonus);
+
+        $this->stats['levelUp'] = [
+            'previousLevelId' => $previousLevelId,
+            'previousLevelName' => $previousLevel?->name ?? '',
+            'newLevelId' => $newLevelId,
+            'newLevelName' => $newLevel->name ?? '',
+            'proficiencyBonus' => (int) $newLevel->proficiency_bonus,
+        ];
+
+        $this->raiseChangeLevelEvent($player, $previousLevel, $newLevel);
+    }
+
+    /**
+     * Recalculates the bonuses and modifiers that depend on the level: the
+     * attack modifiers and damages of the carried weapons (they embed the
+     * proficiency bonus) and the armor class.
+     *
+     * @param Player $player
+     * @param int $proficiencyBonus
+     * @return void
+     */
+    private function recalculateBonusesAndModifiers(Player $player, int $proficiencyBonus): void
+    {
+        Yii::debug("*** debug *** recalculateBonusesAndModifiers - playerId={$player->id}, proficiencyBonus={$proficiencyBonus}");
+
+        $this->updateArmorClass($player);
+
+        $playerItems = PlayerItem::findAll(['player_id' => $player->id]);
+        foreach ($playerItems as $playerItem) {
+            $itemProficiencyBonus = $playerItem->is_proficient ? $proficiencyBonus : 0;
+            $weaponProperties = self::getPlayerWeaponProperties($player->id, $playerItem->item_id, $itemProficiencyBonus);
+
+            if ($weaponProperties['attackModifier'] === null) {
+                continue;
+            }
+
+            if ($playerItem->attack_modifier == $weaponProperties['attackModifier']
+                    && $playerItem->damage == $weaponProperties['damage']) {
+                continue;
+            }
+
+            $playerItem->attack_modifier = $weaponProperties['attackModifier'];
+            $playerItem->damage = $weaponProperties['damage'];
+            $playerItem->save(false, ['attack_modifier', 'damage']);
+        }
+    }
+
+    /**
+     * Broadcasts a 'change-level' event so that the other players refresh
+     * their VTT data and the change is displayed in the chat.
+     *
+     * @param Player $player
+     * @param Level|null $previousLevel
+     * @param Level $newLevel
+     * @return void
+     */
+    private function raiseChangeLevelEvent(Player $player, ?Level $previousLevel, Level $newLevel): void
+    {
+        $quest = $this->quest ?? $player->quest;
+        if ($quest === null) {
+            return;
+        }
+
+        try {
+            $event = EventFactory::createEvent('change-level', $player, $quest, [
+                'detail' => [
+                    'playerId' => $player->id,
+                    'playerName' => $player->name ?? '',
+                    'previousLevelId' => $previousLevel?->id ?? 0,
+                    'previousLevelName' => $previousLevel?->name ?? '',
+                    'newLevelId' => (int) $newLevel->id,
+                    'newLevelName' => $newLevel->name ?? '',
+                    'proficiencyBonus' => (int) $newLevel->proficiency_bonus,
+                    'toastMessage' => LocalizeMessageHelper::changeLevelToastMessage($player->name, $newLevel->name),
+                ],
+            ]);
+            $event->process();
+        } catch (\Exception $e) {
+            Yii::error("Failed to broadcast 'change-level' event: {$e->getMessage()}");
+        }
     }
 
     /**

@@ -37,6 +37,10 @@ return [
         other {I don’t know whether the action was successful or not}
     }',
     'gained item' => 'You now have a {itemName} in your back bag',
+    'Level up' => 'Level up',
+    'You reached level {levelName}' => 'You reached level {levelName}!',
+    '{playerName} reached level {levelName}' => '{playerName} reached level {levelName}!',
+    'level up description' => '{playerName} is now level {newLevelName} (previously {previousLevelName}, proficiency bonus +{proficiencyBonus})',
     'Player\'s equipment' => 'Player’s equipment',
     'Equipment' => 'Equipment',
     'Back to lobby' => 'Back to lobby',

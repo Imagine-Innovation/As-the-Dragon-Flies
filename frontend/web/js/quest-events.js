@@ -96,6 +96,8 @@ class NotificationClient {
 
         this.on('game-action', (data) => this.handleGameAction(data));
 
+        this.on('change-level', (data) => this.handleChangeLevel(data));
+
         this.on('next-turn', (data) => {
             Logger.log(2, 'setupDefaultHandlers', 'Received next-turn message:', data);
             Logger.log(10, 'setupDefaultHandlers', `Payload: ${JSON.stringify(data, null, 2)}`);
@@ -302,6 +304,39 @@ class NotificationClient {
 
         if (this._isCurrentPlayer(data)) {
             this._processCurrentPlayerAction(outcomes);
+        }
+    }
+
+    /**
+     * Handles change-level event and performs necessary UI updates.
+     *
+     * @param {object} data
+     * @returns {void}
+     */
+    handleChangeLevel(data) {
+        Logger.log(2, 'handleChangeLevel', 'Received change-level message:', data);
+        Logger.log(10, 'handleChangeLevel', `Payload: ${JSON.stringify(data, null, 2)}`);
+
+        const detail = this._getEventDetail(data);
+        if (!detail || typeof detail !== 'object' || !detail.playerId || !detail.newLevelId) {
+            Logger.log(1, 'handleChangeLevel', 'Ignoring change-level message: invalid detail payload');
+            return;
+        }
+
+        const toastMessage = (this.playerId === detail.playerId) ? detail.toastMessage?.current : detail.toastMessage?.other;
+        if (toastMessage) {
+            ToastManager.show('Level up', toastMessage, 'success');
+        }
+
+        // Refresh the VTT data: the player sheet of the leveled player and
+        // the quest members panel (levels and proficiency bonuses)
+        if (this.vtt) {
+            if (this.playerId === detail.playerId && typeof this.vtt._updatePlayer === 'function') {
+                this.vtt._updatePlayer(this.playerId);
+            }
+            if (typeof this.vtt._updateQuestMembers === 'function') {
+                this.vtt._updateQuestMembers(this.questId);
+            }
         }
     }
 

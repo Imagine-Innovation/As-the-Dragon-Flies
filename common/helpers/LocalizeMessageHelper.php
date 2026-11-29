@@ -92,6 +92,29 @@ final class LocalizeMessageHelper
 
     /**
      *
+     * @param string|null $playerName
+     * @param string|null $levelName
+     * @return array{current: string, other: string}
+     */
+    public static function changeLevelToastMessage(?string $playerName, ?string $levelName): array
+    {
+        $currentString = Yii::t('app/game', 'You reached level {levelName}', [
+            'levelName' => $levelName ?? '',
+        ]);
+
+        $otherString = Yii::t('app/game', '{playerName} reached level {levelName}', [
+            'playerName' => $playerName ?? '',
+            'levelName' => $levelName ?? '',
+        ]);
+
+        return [
+            'current' => $currentString,
+            'other' => $otherString,
+        ];
+    }
+
+    /**
+     *
      * @param string|null $nextPlayerName
      * @return array{current: string, other: string}
      */
