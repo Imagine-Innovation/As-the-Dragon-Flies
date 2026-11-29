@@ -155,3 +155,14 @@ project/
 ### 4. Conductor vs. Orchestrator Modes
 - **Policy:** Operate in **Orchestrator Mode** for well-defined, autonomous tasks (delegating goals and reviewing final diffs).
 - **Exceptions:** Switch to **Conductor Mode** (step-by-step guidance and continuous diff inspection) for complex, unfamiliar, or high-risk architectural changes.
+
+## Guardrails
+- Never run `git push`, `git commit --amend`, or force pushes without asking first.
+- Never modify files under /infra or /migrations without explicit confirmation.
+- Don't delete tests to make a build pass. Fix the code or flag the test as broken.
+
+## Commands
+- Install: `composer install`
+- Test: `vendor/bin/phpunit`
+- Lint: `vendor/bin/php-cs-fixer fix`
+- Dev server: `php yii serve`
