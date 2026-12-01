@@ -96,7 +96,7 @@ final class LevelHelper
     {
         $proficiencies = [];
         foreach (array_keys(self::LEVELS) as $levelId) {
-            foreach ($headers as $colId => $colName) {
+            foreach (array_keys($headers) as $colId) {
                 $proficiencies[$levelId][$colId] = [
                     'value' => self::getStaticCellValue($levelId, $colId),
                     'is_header' => $colId === 0,
