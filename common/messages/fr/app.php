@@ -72,6 +72,28 @@ return [
     'Item' => 'Un objet',
     'Npc' => 'Un PNJ',
     //
+    //  Levels
+    'First level' => '1er niveau',
+    'Second level' => '2e niveau',
+    'Third level' => '3e niveau',
+    '4th level' => '4e niveau',
+    '5th level' => '5e niveau',
+    '6th level' => '6e niveau',
+    '7th level' => '7e niveau',
+    '8th level' => '8e niveau',
+    '9th level' => '9e niveau',
+    '10th level' => '10e niveau',
+    '11th level' => '11e niveau',
+    '12th level' => '12e niveau',
+    '13th level' => '13e niveau',
+    '14th level' => '14e niveau',
+    '15th level' => '15e niveau',
+    '16th level' => '16e niveau',
+    '17th level' => '17e niveau',
+    '18th level' => '18e niveau',
+    '19th level' => '19e niveau',
+    '20th level' => '20e niveau',
+    //
     //  List separator keep space char as is
     'and' => ' et ',
     'indefinite article' => 'un(e)',

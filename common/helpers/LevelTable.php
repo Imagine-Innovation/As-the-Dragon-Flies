@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace common\helpers;
 
-use Yii;
-
 /**
  * Static replacement for the "level" database table: the 20 levels of the
  * D&D 5e progression with their XP ranges and proficiency bonuses.
@@ -39,31 +37,6 @@ final class LevelTable
         19 => ['name' => '19th level', 'xpMin' => 305000, 'xpMax' => 355000, 'proficiencyBonus' => 6],
         20 => ['name' => '20th level', 'xpMin' => 355000, 'xpMax' => 999999999, 'proficiencyBonus' => 6],
     ];
-
-    /**
-     * Returns the level id such that xpMin <= xp < xpMax. Values outside the
-     * table are clamped: XP below the first threshold gives level 1, XP
-     * beyond the last threshold gives the highest level.
-     *
-     * @param int $xp
-     * @return int
-     */
-    public static function getLevelIdByXp(int $xp): int
-    {
-        Yii::debug("*** debug *** LevelTable::getLevelIdByXp - xp={$xp}");
-
-        if ($xp < self::LEVELS[1]['xpMin']) {
-            return 1;
-        }
-
-        foreach (self::LEVELS as $levelId => $level) {
-            if ($xp >= $level['xpMin'] && $xp < $level['xpMax']) {
-                return $levelId;
-            }
-        }
-
-        return self::MAX_LEVEL;
-    }
 
     /**
      *

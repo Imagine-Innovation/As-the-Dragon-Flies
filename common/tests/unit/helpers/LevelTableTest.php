@@ -22,40 +22,6 @@ final class LevelTableTest extends Unit
     }
 
     // -------------------------------------------------------------------------
-    // XP to level id (xpMin <= xp < xpMax)
-    // -------------------------------------------------------------------------
-
-    public function testResolvesFirstLevelAtZeroXp(): void
-    {
-        self::assertSame(1, LevelTable::getLevelIdByXp(0));
-    }
-
-    public function testResolvesLevelBoundaries(): void
-    {
-        self::assertSame(1, LevelTable::getLevelIdByXp(299));
-        self::assertSame(2, LevelTable::getLevelIdByXp(300));
-        self::assertSame(2, LevelTable::getLevelIdByXp(899));
-        self::assertSame(3, LevelTable::getLevelIdByXp(900));
-        self::assertSame(5, LevelTable::getLevelIdByXp(6500));
-        self::assertSame(5, LevelTable::getLevelIdByXp(13999));
-        self::assertSame(6, LevelTable::getLevelIdByXp(14000));
-        self::assertSame(17, LevelTable::getLevelIdByXp(225000));
-        self::assertSame(18, LevelTable::getLevelIdByXp(265000));
-        self::assertSame(20, LevelTable::getLevelIdByXp(355000));
-    }
-
-    public function testClampsXpBeyondLastThresholdToMaxLevel(): void
-    {
-        self::assertSame(20, LevelTable::getLevelIdByXp(999999999));
-        self::assertSame(20, LevelTable::getLevelIdByXp(1000000000));
-    }
-
-    public function testClampsNegativeXpToFirstLevel(): void
-    {
-        self::assertSame(1, LevelTable::getLevelIdByXp(-1));
-    }
-
-    // -------------------------------------------------------------------------
     // Level data accessors
     // -------------------------------------------------------------------------
 

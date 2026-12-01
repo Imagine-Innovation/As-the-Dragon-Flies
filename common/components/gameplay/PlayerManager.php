@@ -128,7 +128,7 @@ class PlayerManager extends BaseManager
      *      gainedXp: int,
      *      gainedGp: int,
      *      gainedItems: non-empty-array<Item>|array{},
-     *      levelUp: array{previousLevelId: int, previousLevelName: string, newLevelId: int, newLevelName: string, proficiencyBonus: int}|null
+     *      levelUp: array{previousLevelId: int, newLevelId: int}|null
      *  } $stats
      */
     public array $stats = [
@@ -173,16 +173,6 @@ class PlayerManager extends BaseManager
 
     /**
      *
-     * @param int $xp
-     * @return int
-     */
-    private function getLevelId(int $xp): int
-    {
-        return LevelTable::getLevelIdByXp($xp);
-    }
-
-    /**
-     *
      * @param Player $player
      * @param int|null $gainedXp
      * @return array<string, int>
@@ -197,11 +187,17 @@ class PlayerManager extends BaseManager
         $newXP = $player->experience_points + $gainedXp;
         $updateSetStatement['experience_points'] = $newXP;
 
-        $newLevelId = $this->getLevelId($newXP);
-        if ($newLevelId <> $player->level_id) {
+        $newLevelId = null;
+        foreach (LevelTable::getLevels() as $levelId => $level) {
+            if ($newXP >= $level['xpMin']) {
+                $newLevelId = $levelId;
+            }
+        }
+
+        if (($newLevelId ?? 1) <> $player->level_id) {
             $previousLevelId = (int) $player->level_id;
-            $updateSetStatement['level_id'] = $newLevelId;
-            $this->processLevelUp($player, $previousLevelId, $newLevelId);
+            $updateSetStatement['level_id'] = $newLevelId ?? 1;
+            $this->processLevelUp($player, $previousLevelId, $newLevelId ?? 1);
         }
 
         return $updateSetStatement;
@@ -236,13 +232,8 @@ class PlayerManager extends BaseManager
 
         $this->stats['levelUp'] = [
             'previousLevelId' => $previousLevelId,
-            'previousLevelName' => LevelTable::getLevelName($previousLevelId),
             'newLevelId' => $newLevelId,
-            'newLevelName' => $newLevel['name'],
-            'proficiencyBonus' => $newLevel['proficiencyBonus'],
         ];
-
-        $this->raiseChangeLevelEvent($player, $previousLevelId, $newLevel);
     }
 
     /**
@@ -282,15 +273,20 @@ class PlayerManager extends BaseManager
 
     /**
      * Broadcasts a 'change-level' event so that the other players refresh
-     * their VTT data and the change is displayed in the chat.
+     * their VTT data and the change is displayed in the chat. Does nothing
+     * when no level change was processed.
      *
      * @param Player $player
-     * @param int $previousLevelId
-     * @param array{name: string, xpMin: int, xpMax: int, proficiencyBonus: int} $newLevel
      * @return void
      */
-    private function raiseChangeLevelEvent(Player $player, int $previousLevelId, array $newLevel): void
+    private function raiseChangeLevelEvent(Player $player): void
     {
+        $levelUp = $this->stats['levelUp'];
+        if ($levelUp === null) {
+            return;
+        }
+        $this->stats['levelUp'] = null;
+
         $quest = $this->quest ?? $player->quest;
         if ($quest === null) {
             return;
@@ -301,12 +297,15 @@ class PlayerManager extends BaseManager
                 'detail' => [
                     'playerId' => $player->id,
                     'playerName' => $player->name ?? '',
-                    'previousLevelId' => $previousLevelId,
-                    'previousLevelName' => LevelTable::getLevelName($previousLevelId),
-                    'newLevelId' => $newLevelId,
-                    'newLevelName' => $newLevel['name'],
-                    'proficiencyBonus' => $newLevel['proficiencyBonus'],
-                    'toastMessage' => LocalizeMessageHelper::changeLevelToastMessage($player->name, $newLevel['name']),
+                    'previousLevelId' => $levelUp['previousLevelId'],
+                    'previousLevelName' => LevelTable::getLevelName($levelUp['previousLevelId']),
+                    'newLevelId' => $levelUp['newLevelId'],
+                    'newLevelName' => LevelTable::getLevelName($levelUp['newLevelId']),
+                    'proficiencyBonus' => LevelTable::getProficiencyBonus($levelUp['newLevelId']),
+                    'toastMessage' => LocalizeMessageHelper::changeLevelToastMessage(
+                        $player->name,
+                        LevelTable::getLevelName($levelUp['newLevelId'])
+                    ),
                 ],
             ]);
             $event->process();
@@ -351,6 +350,7 @@ class PlayerManager extends BaseManager
         $updateSetStatement = [];
         if ($outcome->gained_xp > 0) {
             $updateSetStatement = $this->updateXp($this->player, $outcome->gained_xp);
+            $this->raiseChangeLevelEvent($this->player);
         }
 
         if ($outcome->hp_loss_dice) {

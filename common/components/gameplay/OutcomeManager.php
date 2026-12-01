@@ -40,9 +40,6 @@ final class OutcomeManager extends BaseManager
     private int $hpLoss = 0;
     private string $language = 'en';
 
-    /** @var array{previousLevelId: int, previousLevelName: string, newLevelId: int, newLevelName: string, proficiencyBonus: int}|null */
-    private ?array $levelUp = null;
-
     /**
      * @param array<string, mixed> $config
      * @throws \Exception
@@ -130,7 +127,6 @@ final class OutcomeManager extends BaseManager
         $playerManager->registerGainsAndLosses($outcomes);
         $stats = $playerManager->stats;
         $this->hpLoss = $stats['hpLoss'];
-        $this->levelUp = $stats['levelUp'];
     }
 
     /**
@@ -613,10 +609,6 @@ final class OutcomeManager extends BaseManager
             ];
         }
 
-        if ($this->levelUp !== null) {
-            $outcomeLog[] = $this->getLevelUpOutcome($playerName, $this->levelUp);
-        }
-
         return $outcomeLog;
     }
 
@@ -641,29 +633,5 @@ final class OutcomeManager extends BaseManager
             $actionOutcome[] = Yii::t('app/game', 'gained item', ['itemName' => strtolower($itemName)], $this->language);
         }
         return $actionOutcome;
-    }
-
-    /**
-     *
-     * @param string $playerName
-     * @param array{previousLevelName: string, newLevelName: string, proficiencyBonus: int} $levelUp
-     * @return array{name: string, image: null, description: string, actionOutcome: array{}}
-     */
-    private function getLevelUpOutcome(string $playerName, array $levelUp): array
-    {
-        return [
-            'name' => Yii::t('app/game', 'Level up', [], $this->language),
-            'image' => null,
-            'description' => Yii::t('app/game', 'level up description',
-                            [
-                                'playerName' => $playerName,
-                                'previousLevelName' => $levelUp['previousLevelName'],
-                                'newLevelName' => $levelUp['newLevelName'],
-                                'proficiencyBonus' => $levelUp['proficiencyBonus'],
-                            ],
-                            $this->language
-                    ),
-            'actionOutcome' => [],
-        ];
     }
 }

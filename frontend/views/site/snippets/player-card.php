@@ -27,7 +27,7 @@ $route = $current ? 'player/update' : 'player/set-current';
                         <?= $player->race?->name ?>
                     </p>
                     <p class="small mb-0">
-                        <?= LevelTable::getLevelName((int) $player->level_id) ?> <?= $player->alignment?->name ?> <?= $player->class?->name ?>
+                        <?= Yii::t('app', LevelTable::getLevelName((int) $player->level_id)) ?> <?= $player->alignment?->name ?> <?= $player->class?->name ?>
                     </p>
                     <p></p>
                     <?=
