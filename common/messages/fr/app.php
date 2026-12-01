@@ -74,6 +74,7 @@ return [
     //
     //  Levels
     'level{level}' => 'Niveau {level}',
+    'Unknown level' => 'Niveau inconnu',
     //
     //  List separator keep space char as is
     'and' => ' et ',

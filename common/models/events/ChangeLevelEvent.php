@@ -2,7 +2,7 @@
 
 namespace common\models\events;
 
-use common\helpers\LevelTable;
+use common\helpers\LevelHelper;
 use common\models\Player;
 use common\models\Quest;
 use Yii;
@@ -73,7 +73,7 @@ class ChangeLevelEvent extends Event
     public function getMessage(): string
     {
         $playerName = $this->detail['playerName'] ?? $this->player->name;
-        $levelName = LevelTable::getLevelName((int) ($this->detail['newLevelId'] ?? 0), $this->language);
+        $levelName = LevelHelper::getLevelName((int) ($this->detail['newLevelId'] ?? 0), $this->language);
 
         $message = Yii::t('app/game', '{playerName} reached level {levelName}',
                         [

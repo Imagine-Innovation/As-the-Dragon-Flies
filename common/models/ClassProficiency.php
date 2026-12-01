@@ -2,7 +2,7 @@
 
 namespace common\models;
 
-use common\helpers\LevelTable;
+use common\helpers\LevelHelper;
 use Yii;
 
 /**
@@ -51,7 +51,7 @@ class ClassProficiency extends \yii\db\ActiveRecord
             [
                 ['level_id'],
                 'in',
-                'range' => LevelTable::getLevelIds(),
+                'range' => LevelHelper::getLevelIds(),
             ],
             [
                 ['proficiency_id'],

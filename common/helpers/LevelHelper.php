@@ -13,7 +13,7 @@ use yii\helpers\Html;
  *
  * @phpstan-type LevelEntry array{xpMin: int, xpMax: int, proficiencyBonus: int}
  */
-final class LevelTable
+final class LevelHelper
 {
     public const MAX_LEVEL = 20;
 
@@ -60,11 +60,9 @@ final class LevelTable
      */
     public static function getLevelName(int $levelId, ?string $language = null): string
     {
-        if (!isset(self::LEVELS[$levelId])) {
-            return '';
-        }
+        $key = isset(self::LEVELS[$levelId]) ? 'level{level}' : 'Unknown level';
 
-        return Html::encode(Yii::t('app', 'level{level}', ['level' => $levelId], $language));
+        return Html::encode(Yii::t('app', $key, ['level' => $levelId], $language));
     }
 
     /**
@@ -79,19 +77,47 @@ final class LevelTable
 
     /**
      *
-     * @return array<int, LevelEntry>
-     */
-    public static function getLevels(): array
-    {
-        return self::LEVELS;
-    }
-
-    /**
-     *
      * @return array<int, int>
      */
     public static function getLevelIds(): array
     {
         return array_keys(self::LEVELS);
+    }
+
+    /**
+     * Initializes the proficiency grid of the class editor: one row per
+     * level, with the static cells (level caption and proficiency bonus)
+     * filled in.
+     *
+     * @param array<int, string> $headers
+     * @return array<int, array<int, array{value: string, is_header: bool}>>
+     */
+    public static function initializeProficiencyLevels(array $headers): array
+    {
+        $proficiencies = [];
+        foreach (array_keys(self::LEVELS) as $levelId) {
+            foreach ($headers as $colId => $colName) {
+                $proficiencies[$levelId][$colId] = [
+                    'value' => self::getStaticCellValue($levelId, $colId),
+                    'is_header' => $colId === 0,
+                ];
+            }
+        }
+        return $proficiencies;
+    }
+
+    /**
+     *
+     * @param int $levelId
+     * @param int $colId
+     * @return string
+     */
+    private static function getStaticCellValue(int $levelId, int $colId): string
+    {
+        return match ($colId) {
+            0 => self::getLevelName($levelId),
+            1 => '+' . self::getProficiencyBonus($levelId),
+            default => '',
+        };
     }
 }

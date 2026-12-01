@@ -1,7 +1,7 @@
 <?php
 
 use common\components\AppStatus;
-use common\helpers\LevelTable;
+use common\helpers\LevelHelper;
 use common\helpers\WebResourcesHelper;
 use common\widgets\Button;
 use frontend\widgets\PlayerCharacteristics;
@@ -41,7 +41,7 @@ $route = $player->status === AppStatus::ACTIVE->value ? 'player/view' : 'player/
 
         <div>
             <p>
-                <span class="badge badge-warning"><?= LevelTable::getLevelName((int) $player->level_id) ?: 'Unknown' ?></span>
+                <span class="badge badge-warning"><?= LevelHelper::getLevelName((int) $player->level_id) ?></span>
                 <span class="badge badge-warning"><?= $player->alignment->name ?? 'Undefined' ?></span>
                 <span class="badge badge-warning"><?= $player->class->name ?? 'Undefined' ?></span>
             </p>

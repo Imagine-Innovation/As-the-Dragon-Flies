@@ -3,7 +3,7 @@
 namespace backend\controllers;
 
 use common\components\AccessRightsManager;
-use common\helpers\LevelTable;
+use common\helpers\LevelHelper;
 use common\models\CharacterClass;
 use common\models\ClassFeature;
 use common\models\Feature;
@@ -109,10 +109,9 @@ class CharacterClassController extends Controller
     public function actionView(int $id): string
     {
         $model = $this->findModel($id);
-        $levels = LevelTable::getLevels();
 
         $proficiencyHeaders = $this->prepareProficiencyHeaders($model);
-        $initialProficiencies = $this->initializeProficiencyLevels($levels, $proficiencyHeaders);
+        $initialProficiencies = LevelHelper::initializeProficiencyLevels($proficiencyHeaders);
         $proficiencies = $this->populateProficiencies($initialProficiencies, $model);
 
         $hasSpell = $this->hasSpell($model);
@@ -152,40 +151,6 @@ class CharacterClassController extends Controller
 
         ksort($headers);
         return $headers;
-    }
-
-    /**
-     * @param array<int, array{name: string, xpMin: int, xpMax: int, proficiencyBonus: int}> $levels
-     * @param array<int, string> $headers
-     * @return array<int, array<int, array{value: string, is_header: bool}>>
-     */
-    private function initializeProficiencyLevels(array $levels, array $headers): array
-    {
-        $proficiencies = [];
-        foreach (array_keys($levels) as $levelId) {
-            foreach ($headers as $colId => $colName) {
-                $proficiencies[$levelId][$colId] = [
-                    'value' => $this->getStaticCellValue($levelId, $colId),
-                    'is_header' => $colId === 0,
-                ];
-            }
-        }
-        return $proficiencies;
-    }
-
-    /**
-     *
-     * @param int $levelId
-     * @param int $colId
-     * @return string
-     */
-    private function getStaticCellValue(int $levelId, int $colId): string
-    {
-        return match ($colId) {
-            0 => LevelTable::getLevelName($levelId),
-            1 => '+' . LevelTable::getProficiencyBonus($levelId),
-            default => '',
-        };
     }
 
     /**

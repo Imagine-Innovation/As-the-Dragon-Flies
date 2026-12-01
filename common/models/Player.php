@@ -3,7 +3,7 @@
 namespace common\models;
 
 use common\components\AppStatus;
-use common\helpers\LevelTable;
+use common\helpers\LevelHelper;
 use common\helpers\RichTextHelper;
 use common\helpers\SaveHelper;
 use common\models\Image;
@@ -150,7 +150,7 @@ class Player extends \yii\db\ActiveRecord
             [['class_id'], 'exist', 'skipOnError' => true, 'targetClass' => CharacterClass::class, 'targetAttribute' => ['class_id' => 'id']],
             [['alignment_id'], 'exist', 'skipOnError' => true, 'targetClass' => Alignment::class, 'targetAttribute' => ['alignment_id' => 'id']],
             [['background_id'], 'exist', 'skipOnError' => true, 'targetClass' => Background::class, 'targetAttribute' => ['background_id' => 'id']],
-            [['level_id'], 'in', 'skipOnError' => true, 'range' => LevelTable::getLevelIds()],
+            [['level_id'], 'in', 'skipOnError' => true, 'range' => LevelHelper::getLevelIds()],
             [['image_id'], 'exist', 'skipOnError' => true, 'targetClass' => Image::class, 'targetAttribute' => ['image_id' => 'id']],
             [['quest_id'], 'exist', 'skipOnError' => true, 'targetClass' => Quest::class, 'targetAttribute' => ['quest_id' => 'id']],
         ];
@@ -673,7 +673,7 @@ class Player extends \yii\db\ActiveRecord
         $age = $this->age ? "{$this->age}-years-old" : '';
         $alignment = $this->alignment ? $this->alignment->name : '';
         $raceName = $this->race->name ?? '';
-        $levelName = LevelTable::getLevelName((int) $this->level_id);
+        $levelName = LevelHelper::getLevelName((int) $this->level_id);
         $className = $this->class->name ?? '';
         $description = "{$age} {$gender} {$raceName}, {$levelName} {$alignment} {$className}";
         return strtolower($description);
