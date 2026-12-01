@@ -3,10 +3,10 @@
 namespace common\components\gameplay;
 
 use common\helpers\DiceRoller;
+use common\helpers\LevelTable;
 use common\helpers\LocalizeMessageHelper;
 use common\models\events\EventFactory;
 use common\models\Item;
-use common\models\Level;
 use common\models\Outcome;
 use common\models\Player;
 use common\models\PlayerAbility;
@@ -178,12 +178,7 @@ class PlayerManager extends BaseManager
      */
     private function getLevelId(int $xp): int
     {
-        Yii::debug("*** debug *** getLevelId - xp={$xp}");
-        $level = Level::find()
-                ->where(['<=', 'xp_min', $xp])
-                ->andWhere(['>', 'xp_max', $xp])
-                ->one();
-        return $level->id ?? 1;
+        return LevelTable::getLevelIdByXp($xp);
     }
 
     /**
@@ -227,8 +222,7 @@ class PlayerManager extends BaseManager
     {
         Yii::debug("*** debug *** processLevelUp - playerId={$player->id}, previousLevelId={$previousLevelId}, newLevelId={$newLevelId}");
 
-        $previousLevel = Level::findOne($previousLevelId);
-        $newLevel = Level::findOne($newLevelId);
+        $newLevel = LevelTable::getLevel($newLevelId);
 
         // Keep the in-memory player in sync so that a further XP gain within
         // the same action is evaluated against the new level
@@ -238,17 +232,17 @@ class PlayerManager extends BaseManager
             return;
         }
 
-        $this->recalculateBonusesAndModifiers($player, (int) $newLevel->proficiency_bonus);
+        $this->recalculateBonusesAndModifiers($player, $newLevel['proficiencyBonus']);
 
         $this->stats['levelUp'] = [
             'previousLevelId' => $previousLevelId,
-            'previousLevelName' => $previousLevel?->name ?? '',
+            'previousLevelName' => LevelTable::getLevelName($previousLevelId),
             'newLevelId' => $newLevelId,
-            'newLevelName' => $newLevel->name ?? '',
-            'proficiencyBonus' => (int) $newLevel->proficiency_bonus,
+            'newLevelName' => $newLevel['name'],
+            'proficiencyBonus' => $newLevel['proficiencyBonus'],
         ];
 
-        $this->raiseChangeLevelEvent($player, $previousLevel, $newLevel);
+        $this->raiseChangeLevelEvent($player, $previousLevelId, $newLevel);
     }
 
     /**
@@ -291,11 +285,11 @@ class PlayerManager extends BaseManager
      * their VTT data and the change is displayed in the chat.
      *
      * @param Player $player
-     * @param Level|null $previousLevel
-     * @param Level $newLevel
+     * @param int $previousLevelId
+     * @param array{name: string, xpMin: int, xpMax: int, proficiencyBonus: int} $newLevel
      * @return void
      */
-    private function raiseChangeLevelEvent(Player $player, ?Level $previousLevel, Level $newLevel): void
+    private function raiseChangeLevelEvent(Player $player, int $previousLevelId, array $newLevel): void
     {
         $quest = $this->quest ?? $player->quest;
         if ($quest === null) {
@@ -307,12 +301,12 @@ class PlayerManager extends BaseManager
                 'detail' => [
                     'playerId' => $player->id,
                     'playerName' => $player->name ?? '',
-                    'previousLevelId' => $previousLevel?->id ?? 0,
-                    'previousLevelName' => $previousLevel?->name ?? '',
-                    'newLevelId' => (int) $newLevel->id,
-                    'newLevelName' => $newLevel->name ?? '',
-                    'proficiencyBonus' => (int) $newLevel->proficiency_bonus,
-                    'toastMessage' => LocalizeMessageHelper::changeLevelToastMessage($player->name, $newLevel->name),
+                    'previousLevelId' => $previousLevelId,
+                    'previousLevelName' => LevelTable::getLevelName($previousLevelId),
+                    'newLevelId' => $newLevelId,
+                    'newLevelName' => $newLevel['name'],
+                    'proficiencyBonus' => $newLevel['proficiencyBonus'],
+                    'toastMessage' => LocalizeMessageHelper::changeLevelToastMessage($player->name, $newLevel['name']),
                 ],
             ]);
             $event->process();

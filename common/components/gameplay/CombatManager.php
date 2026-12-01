@@ -10,6 +10,7 @@ use common\components\gameplay\combat\DeathSaveOutcome;
 use common\components\gameplay\combat\RollMode;
 use common\components\gameplay\combat\VitalStatus;
 use common\helpers\DiceRoller;
+use common\helpers\LevelTable;
 use common\models\Player;
 use common\models\Weapon;
 use Yii;
@@ -1248,7 +1249,7 @@ final class CombatManager extends BaseManager
             $isThrown && $isMelee,
         );
 
-        $proficiencyBonus = (int) ($player->level->proficiency_bonus ?? 0);
+        $proficiencyBonus = LevelTable::getProficiencyBonus((int) $player->level_id);
         $isProficient = (bool) $player->isProficient($weapon->item_id);
 
         $damageDice = $twoHanded && $weapon->versatile_dice ? $weapon->versatile_dice : ($weapon->damage_dice ?? '1d4');

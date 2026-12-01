@@ -1,5 +1,6 @@
 <?php
 
+use common\helpers\LevelTable;
 use common\helpers\WebResourcesHelper;
 use common\models\Player;
 use common\widgets\Button;
@@ -26,7 +27,7 @@ $route = $current ? 'player/update' : 'player/set-current';
                         <?= $player->race?->name ?>
                     </p>
                     <p class="small mb-0">
-                        <?= $player->level?->name ?> <?= $player->alignment?->name ?> <?= $player->class?->name ?>
+                        <?= LevelTable::getLevelName((int) $player->level_id) ?> <?= $player->alignment?->name ?> <?= $player->class?->name ?>
                     </p>
                     <p></p>
                     <?=

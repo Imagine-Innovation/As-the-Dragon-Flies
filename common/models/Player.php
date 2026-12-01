@@ -3,6 +3,7 @@
 namespace common\models;
 
 use common\components\AppStatus;
+use common\helpers\LevelTable;
 use common\helpers\RichTextHelper;
 use common\helpers\SaveHelper;
 use common\models\Image;
@@ -49,7 +50,6 @@ use Yii;
  * @property Item[] $cartItems
  * @property Item[] $items
  * @property Language[] $languages
- * @property Level|null $level
  * @property Notification[] $notifications
  * @property PlayerAbility[] $playerAbilities
  * @property PlayerCart[] $playerCarts
@@ -150,7 +150,7 @@ class Player extends \yii\db\ActiveRecord
             [['class_id'], 'exist', 'skipOnError' => true, 'targetClass' => CharacterClass::class, 'targetAttribute' => ['class_id' => 'id']],
             [['alignment_id'], 'exist', 'skipOnError' => true, 'targetClass' => Alignment::class, 'targetAttribute' => ['alignment_id' => 'id']],
             [['background_id'], 'exist', 'skipOnError' => true, 'targetClass' => Background::class, 'targetAttribute' => ['background_id' => 'id']],
-            [['level_id'], 'exist', 'skipOnError' => true, 'targetClass' => Level::class, 'targetAttribute' => ['level_id' => 'id']],
+            [['level_id'], 'in', 'skipOnError' => true, 'range' => LevelTable::getLevelIds()],
             [['image_id'], 'exist', 'skipOnError' => true, 'targetClass' => Image::class, 'targetAttribute' => ['image_id' => 'id']],
             [['quest_id'], 'exist', 'skipOnError' => true, 'targetClass' => Quest::class, 'targetAttribute' => ['quest_id' => 'id']],
         ];
@@ -279,16 +279,6 @@ class Player extends \yii\db\ActiveRecord
     public function getLanguages()
     {
         return $this->hasMany(Language::class, ['id' => 'language_id'])->viaTable('player_language', ['player_id' => 'id']);
-    }
-
-    /**
-     * Gets query for [[Level]].
-     *
-     * @return \yii\db\ActiveQuery<Level>
-     */
-    public function getLevel()
-    {
-        return $this->hasOne(Level::class, ['id' => 'level_id']);
     }
 
     /**
@@ -683,7 +673,7 @@ class Player extends \yii\db\ActiveRecord
         $age = $this->age ? "{$this->age}-years-old" : '';
         $alignment = $this->alignment ? $this->alignment->name : '';
         $raceName = $this->race->name ?? '';
-        $levelName = $this->level->name ?? '';
+        $levelName = LevelTable::getLevelName((int) $this->level_id);
         $className = $this->class->name ?? '';
         $description = "{$age} {$gender} {$raceName}, {$levelName} {$alignment} {$className}";
         return strtolower($description);

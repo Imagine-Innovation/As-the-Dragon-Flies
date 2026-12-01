@@ -3,10 +3,10 @@
 namespace backend\controllers;
 
 use common\components\AccessRightsManager;
+use common\helpers\LevelTable;
 use common\models\CharacterClass;
 use common\models\ClassFeature;
 use common\models\Feature;
-use common\models\Level;
 use common\models\Proficiency;
 use Yii;
 use yii\data\ActiveDataProvider;
@@ -109,8 +109,7 @@ class CharacterClassController extends Controller
     public function actionView(int $id): string
     {
         $model = $this->findModel($id);
-        /** @var Level[] $levels */
-        $levels = Level::find()->all();
+        $levels = LevelTable::getLevels();
 
         $proficiencyHeaders = $this->prepareProficiencyHeaders($model);
         $initialProficiencies = $this->initializeProficiencyLevels($levels, $proficiencyHeaders);
@@ -156,15 +155,14 @@ class CharacterClassController extends Controller
     }
 
     /**
-     * @param Level[] $levels
+     * @param array<int, array{name: string, xpMin: int, xpMax: int, proficiencyBonus: int}> $levels
      * @param array<int, string> $headers
      * @return array<int, array<int, array{value: string, is_header: bool}>>
      */
     private function initializeProficiencyLevels(array $levels, array $headers): array
     {
         $proficiencies = [];
-        foreach ($levels as $level) {
-            $levelId = (int) $level->id;
+        foreach ($levels as $levelId => $level) {
             foreach ($headers as $colId => $colName) {
                 $proficiencies[$levelId][$colId] = [
                     'value' => $this->getStaticCellValue($level, $colId),
@@ -177,15 +175,15 @@ class CharacterClassController extends Controller
 
     /**
      *
-     * @param Level $level
+     * @param array{name: string, xpMin: int, xpMax: int, proficiencyBonus: int} $level
      * @param int $colId
      * @return string
      */
-    private function getStaticCellValue(Level $level, int $colId): string
+    private function getStaticCellValue(array $level, int $colId): string
     {
         return match ($colId) {
-            0 => (string) ($level->name ?? ''),
-            1 => '+' . ($level->proficiency_bonus ?? 0),
+            0 => $level['name'],
+            1 => '+' . $level['proficiencyBonus'],
             default => '',
         };
     }

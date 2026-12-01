@@ -1,13 +1,14 @@
 <?php
 
 use common\components\gameplay\PlayerManager;
+use common\helpers\LevelTable;
 use common\helpers\WebResourcesHelper;
 
 /** @var yii\web\View $this */
 /** @var common\models\Player $player */
 $imgPath = WebResourcesHelper::imagePath();
 $avatar = Yii::$app->session->get('avatar');
-$proficiencyBonus = $player->level->proficiency_bonus ?? 0;
+$proficiencyBonus = LevelTable::getProficiencyBonus((int) $player->level_id);
 
 /** @var non-empty-array<string, array{code: string, name: string, score: int, modifier: int, savingThrow: int}> */
 $playerAbilities = PlayerManager::getAbilitiesAndSavingThrow($player->playerAbilities, $proficiencyBonus);
@@ -17,7 +18,7 @@ $playerAbilities = PlayerManager::getAbilitiesAndSavingThrow($player->playerAbil
     <header class="text-center">
         <img src="<?= $imgPath ?>/character/<?= $avatar ?>" alt="Avatar" class="avatar my-2">
         <h6 class="text-warning text-decoration"><?= $player->name ?></h6>
-        <p class="text-muted small"><?= $player->level->name ?? '' ?> <?= $player->class->name ?? Yii::t('app/game', 'unknown class') ?> <?= $player->race->name ?? Yii::t('app/game', 'unknown race') ?></p>
+        <p class="text-muted small"><?= LevelTable::getLevelName((int) $player->level_id) ?> <?= $player->class->name ?? Yii::t('app/game', 'unknown class') ?> <?= $player->race->name ?? Yii::t('app/game', 'unknown race') ?></p>
     </header>
 
     <!-- Health -->
