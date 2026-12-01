@@ -2,6 +2,7 @@
 
 namespace common\models;
 
+use common\helpers\LevelHelper;
 use Yii;
 
 /**
@@ -18,7 +19,6 @@ use Yii;
  * @property int|null $spell_level Spell level
  *
  * @property CharacterClass $class
- * @property Level $level
  * @property Proficiency $proficiency
  */
 class ClassProficiency extends \yii\db\ActiveRecord
@@ -50,10 +50,8 @@ class ClassProficiency extends \yii\db\ActiveRecord
             ],
             [
                 ['level_id'],
-                'exist',
-                'skipOnError' => true,
-                'targetClass' => Level::class,
-                'targetAttribute' => ['level_id' => 'id'],
+                'in',
+                'range' => LevelHelper::getLevelIds(),
             ],
             [
                 ['proficiency_id'],
@@ -91,16 +89,6 @@ class ClassProficiency extends \yii\db\ActiveRecord
     public function getClass()
     {
         return $this->hasOne(CharacterClass::class, ['id' => 'class_id']);
-    }
-
-    /**
-     * Gets query for [[Level]].
-     *
-     * @return \yii\db\ActiveQuery<Level>
-     */
-    public function getLevel()
-    {
-        return $this->hasOne(Level::class, ['id' => 'level_id']);
     }
 
     /**

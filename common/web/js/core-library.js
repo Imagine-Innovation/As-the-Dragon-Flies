@@ -219,6 +219,12 @@ class TableManager {
  * Handles creation, display, and cleanup of toast notifications
  */
 class ToastManager {
+
+    /** Toasts deferred while a modal is open, flushed when the last one closes */
+    static deferredToasts = [];
+
+    static modalListenerAttached = false;
+
     /**
      * Displays a toast notification
      * @param {string} header - Toast header text
@@ -226,11 +232,41 @@ class ToastManager {
      * @param {string} severity - Message severity level
      */
     static show(header, message, severity) {
-        Logger.log(2, 'show', `header=${header}, message=${message}, severity=${severity}`);
+        this._displayOrDefer(header, message, severity, false);
+    }
+
+    /**
+     * Displays a toast notification once every Bootstrap modal is closed:
+     * a toast raised while a modal is open (e.g. an asynchronous quest
+     * event received during an action outcome) would otherwise stay
+     * hidden behind it
+     * @param {string} header - Toast header text
+     * @param {string} message - Main toast message
+     * @param {string} severity - Message severity level
+     */
+    static showOnceModalsClosed(header, message, severity) {
+        this._displayOrDefer(header, message, severity, true);
+    }
+
+    /**
+     * Displays the toast or defers it while a modal is open
+     * @param {string} header - Toast header text
+     * @param {string} message - Main toast message
+     * @param {string} severity - Message severity level
+     * @param {boolean} deferWhileModalOpen - Defer the toast while a modal is open
+     */
+    static _displayOrDefer(header, message, severity, deferWhileModalOpen) {
+        Logger.log(2, '_displayOrDefer', `header=${header}, message=${message}, severity=${severity}, defer=${deferWhileModalOpen}`);
 
         const target = '#toastContainer';
         if (!DOMUtils.exists(target))
             return;
+
+        if (deferWhileModalOpen && document.querySelector('.modal.show')) {
+            this.deferredToasts.push([header, message, severity]);
+            this._listenForModalClose();
+            return;
+        }
 
         AjaxUtils.request({
             url: 'site/ajax-toast',
@@ -245,6 +281,29 @@ class ToastManager {
                 }
             }
         });
+    }
+
+    /**
+     * Installs the one-time listener that flushes the deferred toasts
+     * when a modal is closed
+     */
+    static _listenForModalClose() {
+        if (this.modalListenerAttached) {
+            return;
+        }
+        this.modalListenerAttached = true;
+        document.addEventListener('hidden.bs.modal', () => this._flushDeferredToasts());
+    }
+
+    /**
+     * Displays the toasts deferred while a modal was open
+     */
+    static _flushDeferredToasts() {
+        if (document.querySelector('.modal.show')) {
+            return;
+        }
+        const deferred = this.deferredToasts.splice(0);
+        deferred.forEach(([header, message, severity]) => this.show(header, message, severity));
     }
 
     /**

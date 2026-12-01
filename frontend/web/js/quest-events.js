@@ -96,6 +96,8 @@ class NotificationClient {
 
         this.on('game-action', (data) => this.handleGameAction(data));
 
+        this.on('change-level', (data) => this.handleChangeLevel(data));
+
         this.on('next-turn', (data) => {
             Logger.log(2, 'setupDefaultHandlers', 'Received next-turn message:', data);
             Logger.log(10, 'setupDefaultHandlers', `Payload: ${JSON.stringify(data, null, 2)}`);
@@ -306,6 +308,39 @@ class NotificationClient {
     }
 
     /**
+     * Handles change-level event and performs necessary UI updates.
+     *
+     * @param {object} data
+     * @returns {void}
+     */
+    handleChangeLevel(data) {
+        Logger.log(2, 'handleChangeLevel', 'Received change-level message:', data);
+        Logger.log(10, 'handleChangeLevel', `Payload: ${JSON.stringify(data, null, 2)}`);
+
+        const detail = this._getEventDetail(data);
+        if (!detail || typeof detail !== 'object' || !detail.playerId || !detail.newLevelId) {
+            Logger.log(1, 'handleChangeLevel', 'Ignoring change-level message: invalid detail payload');
+            return;
+        }
+
+        const toastMessage = (this.playerId === detail.playerId) ? detail.toastMessage?.current : detail.toastMessage?.other;
+        if (toastMessage) {
+            ToastManager.showOnceModalsClosed('Level up', toastMessage, 'success');
+        }
+
+        // Refresh the VTT data: the player sheet of the leveled player and
+        // the quest members panel (levels and proficiency bonuses)
+        if (this.vtt) {
+            if (this.playerId === detail.playerId && typeof this.vtt._updatePlayer === 'function') {
+                this.vtt._updatePlayer(this.playerId);
+            }
+            if (typeof this.vtt._updateQuestMembers === 'function') {
+                this.vtt._updateQuestMembers(this.questId);
+            }
+        }
+    }
+
+    /**
      * Extract normalized event detail from a realtime message.
      *
      * @param {object|null} data
@@ -441,7 +476,9 @@ class NotificationClient {
     /**
      * Dispatch a received event to the registered handlers, skipping
      * events initiated by this very player (the initiator already handles
-     * its own action through the AJAX response)
+     * its own action through the AJAX response), except the change-level
+     * event which is only broadcast as a notification: the leveling player
+     * must receive their own toast and refresh their sheet
      *
      * @param {Object} event
      * @returns {void}
@@ -450,7 +487,7 @@ class NotificationClient {
         if (!event || typeof event !== 'object') {
             return;
         }
-        if (event.playerId && event.playerId === this.playerId) {
+        if (event.playerId && event.playerId === this.playerId && event.type !== 'change-level') {
             return;
         }
         this.triggerEvent('message', event);

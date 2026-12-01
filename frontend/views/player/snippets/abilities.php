@@ -1,11 +1,12 @@
 <?php
 
 use common\components\gameplay\PlayerManager;
+use common\helpers\LevelHelper;
 
 /** @var yii\web\View $this */
 /** @var common\models\Player $model */
 /** @var string $cardHeaderClass */
-$proficiencyBonus = $model->level->proficiency_bonus ?? 0;
+$proficiencyBonus = LevelHelper::getProficiencyBonus((int) $model->level_id);
 
 /** @var non-empty-array<string, array{code: string, name: string, score: int, modifier: int, savingThrow: int}> */
 $playerAbilities = PlayerManager::getAbilitiesAndSavingThrow($model->playerAbilities, $proficiencyBonus);

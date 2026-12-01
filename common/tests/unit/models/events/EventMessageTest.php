@@ -3,6 +3,7 @@
 namespace common\tests\unit\models\events;
 
 use Codeception\Test\Unit;
+use common\models\events\ChangeLevelEvent;
 use common\models\events\GameOverEvent;
 use common\models\events\NextMissionEvent;
 use common\models\events\NextTurnEvent;
@@ -136,5 +137,72 @@ class EventMessageTest extends Unit
         $eventFr->language = 'fr';
         $this->assertEquals('Gandalf a fini son tour. Au tour de Pippin !', $eventFr->getMessage());
         $this->assertEquals('Gandalf a fini son tour. Au tour de Pippin !', $eventFr->detail['toastMessage']['other']);
+    }
+
+    public function testChangeLevelEventMessageType(): void
+    {
+        $player = new TestPlayer('Sam');
+        $quest = new TestQuest('Mordor');
+
+        $event = new ChangeLevelEvent($player, $quest);
+
+        $this->assertEquals('change-level', $event->getType());
+        $this->assertEquals('Level up', $event->getTitle());
+    }
+
+    public function testChangeLevelEventMessageLocalization(): void
+    {
+        $player = new TestPlayer('Sam');
+        $quest = new TestQuest('Mordor');
+
+        $detail = [
+            'playerId' => 1,
+            'playerName' => 'Sam',
+            'previousLevelId' => 1,
+            'previousLevelName' => 'First level',
+            'newLevelId' => 2,
+            'newLevelName' => 'Second level',
+            'proficiencyBonus' => 2,
+        ];
+
+        $eventEn = new ChangeLevelEvent($player, $quest, $detail);
+        $eventEn->language = 'en';
+        $this->assertEquals('Sam reached Level 2!', $eventEn->getMessage());
+
+        $eventFr = new ChangeLevelEvent($player, $quest, $detail);
+        $eventFr->language = 'fr';
+        $this->assertEquals('Sam atteint « Niveau 2 » !', $eventFr->getMessage());
+    }
+
+    public function testChangeLevelEventPayload(): void
+    {
+        $player = new TestPlayer('Sam');
+        $quest = new TestQuest('Mordor');
+
+        $detail = [
+            'playerId' => 1,
+            'playerName' => 'Sam',
+            'previousLevelId' => 1,
+            'previousLevelName' => 'First level',
+            'newLevelId' => 2,
+            'newLevelName' => 'Second level',
+            'proficiencyBonus' => 2,
+            'toastMessage' => ['current' => 'You reached level Second level!', 'other' => 'Sam reached level Second level!'],
+        ];
+
+        $event = new ChangeLevelEvent($player, $quest, $detail);
+        $event->language = 'en';
+
+        $payload = $event->getPayload();
+        $this->assertSame($event->timestamp, $payload['detail']['timestamp']);
+        $this->assertSame('Second level', $payload['detail']['newLevelName']);
+        $this->assertSame(2, $payload['detail']['newLevelId']);
+        $this->assertSame('You reached level Second level!', $payload['detail']['toastMessage']['current']);
+
+        $array = $event->toArray();
+        $this->assertEquals('change-level', $array['type']);
+        $this->assertEquals(1, $array['playerId']);
+        $this->assertEquals(1, $array['questId']);
+        $this->assertSame($event->timestamp, $array['detail']['timestamp']);
     }
 }

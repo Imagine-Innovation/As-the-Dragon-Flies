@@ -2,6 +2,7 @@
 
 namespace common\models;
 
+use common\helpers\LevelHelper;
 use Yii;
 
 /**
@@ -18,7 +19,6 @@ use Yii;
  *
  * @property CharacterClass $class
  * @property Feature $feature
- * @property Level $level
  */
 class ClassFeature extends \yii\db\ActiveRecord
 {
@@ -56,10 +56,8 @@ class ClassFeature extends \yii\db\ActiveRecord
             ],
             [
                 ['level_id'],
-                'exist',
-                'skipOnError' => true,
-                'targetClass' => Level::class,
-                'targetAttribute' => ['level_id' => 'id'],
+                'in',
+                'range' => LevelHelper::getLevelIds(),
             ],
             [
                 ['feature_id'],
@@ -106,15 +104,5 @@ class ClassFeature extends \yii\db\ActiveRecord
     public function getFeature()
     {
         return $this->hasOne(Feature::class, ['id' => 'feature_id']);
-    }
-
-    /**
-     * Gets query for [[Level]].
-     *
-     * @return \yii\db\ActiveQuery<Level>
-     */
-    public function getLevel()
-    {
-        return $this->hasOne(Level::class, ['id' => 'level_id']);
     }
 }
