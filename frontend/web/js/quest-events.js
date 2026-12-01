@@ -476,7 +476,9 @@ class NotificationClient {
     /**
      * Dispatch a received event to the registered handlers, skipping
      * events initiated by this very player (the initiator already handles
-     * its own action through the AJAX response)
+     * its own action through the AJAX response), except the change-level
+     * event which is only broadcast as a notification: the leveling player
+     * must receive their own toast and refresh their sheet
      *
      * @param {Object} event
      * @returns {void}
@@ -485,7 +487,7 @@ class NotificationClient {
         if (!event || typeof event !== 'object') {
             return;
         }
-        if (event.playerId && event.playerId === this.playerId) {
+        if (event.playerId && event.playerId === this.playerId && event.type !== 'change-level') {
             return;
         }
         this.triggerEvent('message', event);
