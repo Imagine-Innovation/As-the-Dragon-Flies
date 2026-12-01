@@ -211,7 +211,7 @@ class PlayerController extends Controller
         return Player::find()
                         ->select(['player.*', 'IFNULL(stats.quest_count, 0) AS quest_count'])
                         ->leftJoin(['stats' => $subQuery], 'stats.player_id = player.id')
-                        ->with(['level', 'class', 'race'])
+                        ->with(['class', 'race'])
                         ->orderBy([
                             'quest_count' => SORT_DESC,
                             'experience_points' => SORT_DESC,

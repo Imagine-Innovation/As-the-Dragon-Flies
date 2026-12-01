@@ -194,7 +194,7 @@ class QuestController extends Controller
             'modelName' => 'Player',
             'render' => $render ?? 'tavern-members',
             'filter' => ['quest_id' => $questId],
-            'with' => ['questPlayers', 'class', 'race', 'image', 'alignment', 'level'],
+            'with' => ['questPlayers', 'class', 'race', 'image', 'alignment'],
             'param' => ['questId' => $questId],
         ];
 
