@@ -13,6 +13,7 @@ $params = array_merge(
 $offline = false;
 if ($offline) {
     $assetManager = [
+        'appendTimestamp' => true,
         'bundles' => [
             'yii\\bootstrap5\\BootstrapAsset' => [
                 'sourcePath' => null, // do not publish the bundle from default path
@@ -34,6 +35,7 @@ if ($offline) {
     ];
 } else {
     $assetManager = [
+        'appendTimestamp' => true,
         'bundles' => [
             'yii\\bootstrap5\\BootstrapAsset' => [
                 'sourcePath' => null, // do not publish the bundle from default path

@@ -22,7 +22,8 @@ $jsSnippet = match ($controllerId) {
 ?>
 
 <?php foreach ($javascriptLibraries as $javascriptLibrary): ?>
-    <script src="js/<?= $javascriptLibrary ?>.js"></script>
+<?php $scriptPath = Yii::getAlias('@webroot/js/' . $javascriptLibrary . '.js') ?>
+    <script src="js/<?= $javascriptLibrary ?>.js?v=<?= is_file($scriptPath) ? filemtime($scriptPath) : '0' ?>"></script>
 <?php endforeach; ?>
 
 <script type="text/javascript">
