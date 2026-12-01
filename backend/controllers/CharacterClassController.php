@@ -162,10 +162,10 @@ class CharacterClassController extends Controller
     private function initializeProficiencyLevels(array $levels, array $headers): array
     {
         $proficiencies = [];
-        foreach ($levels as $levelId => $level) {
+        foreach (array_keys($levels) as $levelId) {
             foreach ($headers as $colId => $colName) {
                 $proficiencies[$levelId][$colId] = [
-                    'value' => $this->getStaticCellValue($level, $colId),
+                    'value' => $this->getStaticCellValue($levelId, $colId),
                     'is_header' => $colId === 0,
                 ];
             }
@@ -175,15 +175,15 @@ class CharacterClassController extends Controller
 
     /**
      *
-     * @param array{name: string, xpMin: int, xpMax: int, proficiencyBonus: int} $level
+     * @param int $levelId
      * @param int $colId
      * @return string
      */
-    private function getStaticCellValue(array $level, int $colId): string
+    private function getStaticCellValue(int $levelId, int $colId): string
     {
         return match ($colId) {
-            0 => $level['name'],
-            1 => '+' . $level['proficiencyBonus'],
+            0 => LevelTable::getLevelName($levelId),
+            1 => '+' . LevelTable::getProficiencyBonus($levelId),
             default => '',
         };
     }

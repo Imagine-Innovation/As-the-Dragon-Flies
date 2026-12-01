@@ -73,26 +73,7 @@ return [
     'Npc' => 'The NPC',
     //
     //  Levels
-    'First level' => 'First level',
-    'Second level' => 'Second level',
-    'Third level' => 'Third level',
-    '4th level' => '4th level',
-    '5th level' => '5th level',
-    '6th level' => '6th level',
-    '7th level' => '7th level',
-    '8th level' => '8th level',
-    '9th level' => '9th level',
-    '10th level' => '10th level',
-    '11th level' => '11th level',
-    '12th level' => '12th level',
-    '13th level' => '13th level',
-    '14th level' => '14th level',
-    '15th level' => '15th level',
-    '16th level' => '16th level',
-    '17th level' => '17th level',
-    '18th level' => '18th level',
-    '19th level' => '19th level',
-    '20th level' => '20th level',
+    'level{level}' => 'Level {level}',
     //
     //  List separator keep space char as is
     'and' => '{n, plural,

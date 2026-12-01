@@ -57,7 +57,7 @@ $imgPath = WebResourcesHelper::imagePath();
                                 </a>
                             </td>
                             <td class="text-center"><?= Status::icon($model->status) ?></td>
-                            <td><?= Yii::t('app', LevelTable::getLevelName((int) $model->level_id)) ?: 'Unknown level' ?></td>
+                            <td><?= LevelTable::getLevelName((int) $model->level_id) ?: 'Unknown level' ?></td>
                             <td><?= $model->race->name ?? 'Unknown race' ?></td>
                             <td><?= $model->class->name ?? 'Unknown class' ?></td>
                             <td><?= $model->background->name ?></td>

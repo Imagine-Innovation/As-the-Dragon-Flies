@@ -673,7 +673,7 @@ class Player extends \yii\db\ActiveRecord
         $age = $this->age ? "{$this->age}-years-old" : '';
         $alignment = $this->alignment ? $this->alignment->name : '';
         $raceName = $this->race->name ?? '';
-        $levelName = Yii::t('app', LevelTable::getLevelName((int) $this->level_id));
+        $levelName = LevelTable::getLevelName((int) $this->level_id);
         $className = $this->class->name ?? '';
         $description = "{$age} {$gender} {$raceName}, {$levelName} {$alignment} {$className}";
         return strtolower($description);

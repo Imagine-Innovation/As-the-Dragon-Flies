@@ -167,11 +167,11 @@ class EventMessageTest extends Unit
 
         $eventEn = new ChangeLevelEvent($player, $quest, $detail);
         $eventEn->language = 'en';
-        $this->assertEquals('Sam reached level Second level!', $eventEn->getMessage());
+        $this->assertEquals('Sam reached Level 2!', $eventEn->getMessage());
 
         $eventFr = new ChangeLevelEvent($player, $quest, $detail);
         $eventFr->language = 'fr';
-        $this->assertEquals('Sam atteint le niveau « 2e niveau » !', $eventFr->getMessage());
+        $this->assertEquals('Sam atteint « Niveau 2 » !', $eventFr->getMessage());
     }
 
     public function testChangeLevelEventPayload(): void

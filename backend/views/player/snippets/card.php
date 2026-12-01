@@ -41,7 +41,7 @@ $route = $player->status === AppStatus::ACTIVE->value ? 'player/view' : 'player/
 
         <div>
             <p>
-                <span class="badge badge-warning"><?= Yii::t('app', LevelTable::getLevelName((int) $player->level_id)) ?: 'Undefined level' ?></span>
+                <span class="badge badge-warning"><?= LevelTable::getLevelName((int) $player->level_id) ?: 'Undefined level' ?></span>
                 <span class="badge badge-warning"><?= $player->alignment->name ?? 'Undefined alignment' ?></span>
                 <span class="badge badge-warning"><?= $player->class->name ?? 'Undefined class' ?></span>
             </p>

@@ -30,7 +30,6 @@ final class LevelTableTest extends Unit
         $level = LevelTable::getLevel(5);
 
         self::assertNotNull($level);
-        self::assertSame('5th level', $level['name']);
         self::assertSame(6500, $level['xpMin']);
         self::assertSame(14000, $level['xpMax']);
         self::assertSame(3, $level['proficiencyBonus']);
@@ -42,12 +41,12 @@ final class LevelTableTest extends Unit
         self::assertNull(LevelTable::getLevel(21));
     }
 
-    public function testReturnsLevelNames(): void
+    public function testReturnsLocalizedLevelCaption(): void
     {
-        self::assertSame('First level', LevelTable::getLevelName(1));
-        self::assertSame('Second level', LevelTable::getLevelName(2));
-        self::assertSame('Third level', LevelTable::getLevelName(3));
-        self::assertSame('20th level', LevelTable::getLevelName(20));
+        $caption = LevelTable::getLevelName(5);
+
+        self::assertStringContainsString('5', $caption);
+        self::assertStringNotContainsString('{level', $caption);
         self::assertSame('', LevelTable::getLevelName(21));
     }
 

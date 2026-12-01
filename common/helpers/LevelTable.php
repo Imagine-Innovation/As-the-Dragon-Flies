@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace common\helpers;
 
+use Yii;
+use yii\helpers\Html;
+
 /**
  * Static replacement for the "level" database table: the 20 levels of the
  * D&D 5e progression with their XP ranges and proficiency bonuses.
  *
- * @phpstan-type LevelEntry array{name: string, xpMin: int, xpMax: int, proficiencyBonus: int}
+ * @phpstan-type LevelEntry array{xpMin: int, xpMax: int, proficiencyBonus: int}
  */
 final class LevelTable
 {
@@ -16,26 +19,26 @@ final class LevelTable
 
     /** @var array<int, LevelEntry> */
     private const LEVELS = [
-        1 => ['name' => 'First level', 'xpMin' => 0, 'xpMax' => 300, 'proficiencyBonus' => 2],
-        2 => ['name' => 'Second level', 'xpMin' => 300, 'xpMax' => 900, 'proficiencyBonus' => 2],
-        3 => ['name' => 'Third level', 'xpMin' => 900, 'xpMax' => 2700, 'proficiencyBonus' => 2],
-        4 => ['name' => '4th level', 'xpMin' => 2700, 'xpMax' => 6500, 'proficiencyBonus' => 2],
-        5 => ['name' => '5th level', 'xpMin' => 6500, 'xpMax' => 14000, 'proficiencyBonus' => 3],
-        6 => ['name' => '6th level', 'xpMin' => 14000, 'xpMax' => 23000, 'proficiencyBonus' => 3],
-        7 => ['name' => '7th level', 'xpMin' => 23000, 'xpMax' => 34000, 'proficiencyBonus' => 3],
-        8 => ['name' => '8th level', 'xpMin' => 34000, 'xpMax' => 48000, 'proficiencyBonus' => 3],
-        9 => ['name' => '9th level', 'xpMin' => 48000, 'xpMax' => 64000, 'proficiencyBonus' => 4],
-        10 => ['name' => '10th level', 'xpMin' => 64000, 'xpMax' => 85000, 'proficiencyBonus' => 4],
-        11 => ['name' => '11th level', 'xpMin' => 85000, 'xpMax' => 100000, 'proficiencyBonus' => 4],
-        12 => ['name' => '12th level', 'xpMin' => 100000, 'xpMax' => 120000, 'proficiencyBonus' => 4],
-        13 => ['name' => '13th level', 'xpMin' => 120000, 'xpMax' => 140000, 'proficiencyBonus' => 5],
-        14 => ['name' => '14th level', 'xpMin' => 140000, 'xpMax' => 165000, 'proficiencyBonus' => 5],
-        15 => ['name' => '15th level', 'xpMin' => 165000, 'xpMax' => 195000, 'proficiencyBonus' => 5],
-        16 => ['name' => '16th level', 'xpMin' => 195000, 'xpMax' => 225000, 'proficiencyBonus' => 5],
-        17 => ['name' => '17th level', 'xpMin' => 225000, 'xpMax' => 265000, 'proficiencyBonus' => 6],
-        18 => ['name' => '18th level', 'xpMin' => 265000, 'xpMax' => 305000, 'proficiencyBonus' => 6],
-        19 => ['name' => '19th level', 'xpMin' => 305000, 'xpMax' => 355000, 'proficiencyBonus' => 6],
-        20 => ['name' => '20th level', 'xpMin' => 355000, 'xpMax' => 999999999, 'proficiencyBonus' => 6],
+        1 => ['xpMin' => 0, 'xpMax' => 300, 'proficiencyBonus' => 2],
+        2 => ['xpMin' => 300, 'xpMax' => 900, 'proficiencyBonus' => 2],
+        3 => ['xpMin' => 900, 'xpMax' => 2700, 'proficiencyBonus' => 2],
+        4 => ['xpMin' => 2700, 'xpMax' => 6500, 'proficiencyBonus' => 2],
+        5 => ['xpMin' => 6500, 'xpMax' => 14000, 'proficiencyBonus' => 3],
+        6 => ['xpMin' => 14000, 'xpMax' => 23000, 'proficiencyBonus' => 3],
+        7 => ['xpMin' => 23000, 'xpMax' => 34000, 'proficiencyBonus' => 3],
+        8 => ['xpMin' => 34000, 'xpMax' => 48000, 'proficiencyBonus' => 3],
+        9 => ['xpMin' => 48000, 'xpMax' => 64000, 'proficiencyBonus' => 4],
+        10 => ['xpMin' => 64000, 'xpMax' => 85000, 'proficiencyBonus' => 4],
+        11 => ['xpMin' => 85000, 'xpMax' => 100000, 'proficiencyBonus' => 4],
+        12 => ['xpMin' => 100000, 'xpMax' => 120000, 'proficiencyBonus' => 4],
+        13 => ['xpMin' => 120000, 'xpMax' => 140000, 'proficiencyBonus' => 5],
+        14 => ['xpMin' => 140000, 'xpMax' => 165000, 'proficiencyBonus' => 5],
+        15 => ['xpMin' => 165000, 'xpMax' => 195000, 'proficiencyBonus' => 5],
+        16 => ['xpMin' => 195000, 'xpMax' => 225000, 'proficiencyBonus' => 5],
+        17 => ['xpMin' => 225000, 'xpMax' => 265000, 'proficiencyBonus' => 6],
+        18 => ['xpMin' => 265000, 'xpMax' => 305000, 'proficiencyBonus' => 6],
+        19 => ['xpMin' => 305000, 'xpMax' => 355000, 'proficiencyBonus' => 6],
+        20 => ['xpMin' => 355000, 'xpMax' => 999999999, 'proficiencyBonus' => 6],
     ];
 
     /**
@@ -49,13 +52,19 @@ final class LevelTable
     }
 
     /**
+     * Returns the localized and HTML-encoded caption of the level.
      *
      * @param int $levelId
+     * @param string|null $language
      * @return string
      */
-    public static function getLevelName(int $levelId): string
+    public static function getLevelName(int $levelId, ?string $language = null): string
     {
-        return self::LEVELS[$levelId]['name'] ?? '';
+        if (!isset(self::LEVELS[$levelId])) {
+            return '';
+        }
+
+        return Html::encode(Yii::t('app', 'level{level}', ['level' => $levelId], $language));
     }
 
     /**

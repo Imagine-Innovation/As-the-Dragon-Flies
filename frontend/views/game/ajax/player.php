@@ -18,7 +18,7 @@ $playerAbilities = PlayerManager::getAbilitiesAndSavingThrow($player->playerAbil
     <header class="text-center">
         <img src="<?= $imgPath ?>/character/<?= $avatar ?>" alt="Avatar" class="avatar my-2">
         <h6 class="text-warning text-decoration"><?= $player->name ?></h6>
-        <p class="text-muted small"><?= Yii::t('app', LevelTable::getLevelName((int) $player->level_id)) ?> <?= $player->class->name ?? Yii::t('app/game', 'unknown class') ?> <?= $player->race->name ?? Yii::t('app/game', 'unknown race') ?></p>
+        <p class="text-muted small"><?= LevelTable::getLevelName((int) $player->level_id) ?> <?= $player->class->name ?? Yii::t('app/game', 'unknown class') ?> <?= $player->race->name ?? Yii::t('app/game', 'unknown race') ?></p>
     </header>
 
     <!-- Health -->
