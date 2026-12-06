@@ -38,6 +38,7 @@ class EventFactory
             'quest-starting' => new QuestStartingEvent($player, $quest),
             'sending-message' => new SendingMessageEvent($player, $quest, $message),
             'game-action' => new GameActionEvent($player, $quest, $action, $detail),
+            'change-level' => new ChangeLevelEvent($player, $quest, $detail),
             'next-turn' => new NextTurnEvent($player, $quest, $action, $detail),
             'next-mission' => new NextMissionEvent($player, $quest, $action, $detail),
             'game-over' => new GameOverEvent($player, $quest, $action, $detail),

@@ -1,5 +1,6 @@
 <?php
 
+use common\helpers\LevelHelper;
 use common\helpers\Status;
 use common\helpers\Utilities;
 use common\helpers\WebResourcesHelper;
@@ -56,7 +57,7 @@ $imgPath = WebResourcesHelper::imagePath();
                                 </a>
                             </td>
                             <td class="text-center"><?= Status::icon($model->status) ?></td>
-                            <td><?= $model->level->name ?? 'Unknown level' ?></td>
+                            <td><?= LevelHelper::getLevelName((int) $model->level) ?></td>
                             <td><?= $model->race->name ?? 'Unknown race' ?></td>
                             <td><?= $model->class->name ?? 'Unknown class' ?></td>
                             <td><?= $model->background->name ?></td>

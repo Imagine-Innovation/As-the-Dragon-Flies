@@ -2,6 +2,7 @@
 
 namespace common\models;
 
+use common\helpers\LevelHelper;
 use Yii;
 
 /**
@@ -9,7 +10,7 @@ use Yii;
  *
  * @property int $class_id Foreign key to “character_class” table
  * @property int $feature_id Foreign key to “feature” table
- * @property int $level_id Foreign key to “level” table
+ * @property int $level Level at which the feature is obtained
  * @property float|null $cr Challenge Rating is a numerical value assigned to a creature or non-player character (NPC) to indicate the level of challenge it presents to player characters (PCs) in terms of combat and other encounters.
  * @property string|null $dice Special modifier for bardic features
  * @property int|null $weapon_dice Number of additionnal weapon dice to be thrown
@@ -18,7 +19,6 @@ use Yii;
  *
  * @property CharacterClass $class
  * @property Feature $feature
- * @property Level $level
  */
 class ClassFeature extends \yii\db\ActiveRecord
 {
@@ -38,14 +38,14 @@ class ClassFeature extends \yii\db\ActiveRecord
         return [
             [['cr', 'dice', 'weapon_dice', 'spell_level'], 'default', 'value' => null],
             [['times_used'], 'default', 'value' => 1],
-            [['class_id', 'feature_id', 'level_id'], 'required'],
-            [['class_id', 'feature_id', 'level_id', 'weapon_dice', 'times_used', 'spell_level'], 'integer'],
+            [['class_id', 'feature_id', 'level'], 'required'],
+            [['class_id', 'feature_id', 'level', 'weapon_dice', 'times_used', 'spell_level'], 'integer'],
             [['cr'], 'number'],
             [['dice'], 'string', 'max' => 8],
             [
-                ['class_id', 'feature_id', 'level_id'],
+                ['class_id', 'feature_id', 'level'],
                 'unique',
-                'targetAttribute' => ['class_id', 'feature_id', 'level_id'],
+                'targetAttribute' => ['class_id', 'feature_id', 'level'],
             ],
             [
                 ['class_id'],
@@ -55,11 +55,9 @@ class ClassFeature extends \yii\db\ActiveRecord
                 'targetAttribute' => ['class_id' => 'id'],
             ],
             [
-                ['level_id'],
-                'exist',
-                'skipOnError' => true,
-                'targetClass' => Level::class,
-                'targetAttribute' => ['level_id' => 'id'],
+                ['level'],
+                'in',
+                'range' => LevelHelper::getLevelIds(),
             ],
             [
                 ['feature_id'],
@@ -79,7 +77,7 @@ class ClassFeature extends \yii\db\ActiveRecord
         return [
             'class_id' => 'Foreign key to “character_class” table',
             'feature_id' => 'Foreign key to “feature” table',
-            'level_id' => 'Foreign key to “level” table',
+            'level' => 'Level at which the feature is obtained',
             'cr' => 'Challenge Rating is a numerical value assigned to a creature or non-player character (NPC) to indicate the level of challenge it presents to player characters (PCs) in terms of combat and other encounters.',
             'dice' => 'Special modifier for bardic features',
             'weapon_dice' => 'Number of additionnal weapon dice to be thrown',
@@ -106,15 +104,5 @@ class ClassFeature extends \yii\db\ActiveRecord
     public function getFeature()
     {
         return $this->hasOne(Feature::class, ['id' => 'feature_id']);
-    }
-
-    /**
-     * Gets query for [[Level]].
-     *
-     * @return \yii\db\ActiveQuery<Level>
-     */
-    public function getLevel()
-    {
-        return $this->hasOne(Level::class, ['id' => 'level_id']);
     }
 }

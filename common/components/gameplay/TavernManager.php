@@ -4,6 +4,7 @@ namespace common\components\gameplay;
 
 use common\components\AppStatus;
 use common\components\ContextManager;
+use common\helpers\LevelHelper;
 use common\helpers\SaveHelper;
 use common\models\CharacterClass;
 use common\models\Player;
@@ -247,7 +248,7 @@ class TavernManager extends BaseManager
             'denied' => true,
             'reason' => Yii::t('app/game', '{playerName} level {levelName} not between {minLevel} and {maxLevel}', [
                 'playerName' => $player->name,
-                'levelName' => $player->level->name ?? '',
+                'levelName' => LevelHelper::getLevelName((int) $player->level),
                 'minLevel' => $story->min_level ?? 1,
                 'maxLevel' => $story->max_level ?? 99,
             ])
@@ -369,7 +370,7 @@ class TavernManager extends BaseManager
     private function isPlayerLevelValid(Player &$player): bool
     {
         $story = $this->getStory();
-        return $story->min_level <= $player->level_id && $player->level_id <= $story->max_level;
+        return $story->min_level <= $player->level && $player->level <= $story->max_level;
     }
 
     /**

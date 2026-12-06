@@ -1,5 +1,6 @@
 <?php
 
+use common\helpers\LevelHelper;
 use common\helpers\WebResourcesHelper;
 
 /** @var yii\web\View $this */
@@ -10,7 +11,7 @@ $this->params['breadcrumbs'][] = ['label' => 'Players', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 
 $cards = ['abilities', 'skills', 'combat-stats', 'attacks'];
-$proficiencyBonus = $model->level->proficiency_bonus ?? 0;
+$proficiencyBonus = LevelHelper::getProficiencyBonus((int) $model->level);
 ?>
 <div class="container">
     <!-- Character Header -->

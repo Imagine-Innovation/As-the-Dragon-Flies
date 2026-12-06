@@ -3,10 +3,10 @@
 namespace backend\controllers;
 
 use common\components\AccessRightsManager;
+use common\helpers\LevelHelper;
 use common\models\CharacterClass;
 use common\models\ClassFeature;
 use common\models\Feature;
-use common\models\Level;
 use common\models\Proficiency;
 use Yii;
 use yii\data\ActiveDataProvider;
@@ -109,11 +109,9 @@ class CharacterClassController extends Controller
     public function actionView(int $id): string
     {
         $model = $this->findModel($id);
-        /** @var Level[] $levels */
-        $levels = Level::find()->all();
 
         $proficiencyHeaders = $this->prepareProficiencyHeaders($model);
-        $initialProficiencies = $this->initializeProficiencyLevels($levels, $proficiencyHeaders);
+        $initialProficiencies = LevelHelper::initializeProficiencyLevels($proficiencyHeaders);
         $proficiencies = $this->populateProficiencies($initialProficiencies, $model);
 
         $hasSpell = $this->hasSpell($model);
@@ -156,41 +154,6 @@ class CharacterClassController extends Controller
     }
 
     /**
-     * @param Level[] $levels
-     * @param array<int, string> $headers
-     * @return array<int, array<int, array{value: string, is_header: bool}>>
-     */
-    private function initializeProficiencyLevels(array $levels, array $headers): array
-    {
-        $proficiencies = [];
-        foreach ($levels as $level) {
-            $levelId = (int) $level->id;
-            foreach ($headers as $colId => $colName) {
-                $proficiencies[$levelId][$colId] = [
-                    'value' => $this->getStaticCellValue($level, $colId),
-                    'is_header' => $colId === 0,
-                ];
-            }
-        }
-        return $proficiencies;
-    }
-
-    /**
-     *
-     * @param Level $level
-     * @param int $colId
-     * @return string
-     */
-    private function getStaticCellValue(Level $level, int $colId): string
-    {
-        return match ($colId) {
-            0 => (string) ($level->name ?? ''),
-            1 => '+' . ($level->proficiency_bonus ?? 0),
-            default => '',
-        };
-    }
-
-    /**
      * @param array<int, array<int, array{value: string, is_header: bool}>> $proficiencies
      * @param CharacterClass $model
      * @return array<int, array<int, array{value: string, is_header: bool}>>
@@ -199,7 +162,7 @@ class CharacterClassController extends Controller
     {
         // Features
         foreach ($model->classFeatures as $feature) {
-            $rowId = (int) $feature->level_id;
+            $rowId = (int) $feature->level;
             if (isset($proficiencies[$rowId][2])) {
                 $proficiencies[$rowId][2]['value'] = $this->formatFeature($feature);
             }
@@ -207,7 +170,7 @@ class CharacterClassController extends Controller
 
         // Proficiencies
         foreach ($model->classProficiencies as $proficiency) {
-            $rowId = (int) $proficiency->level_id;
+            $rowId = (int) $proficiency->level;
             $colId = 2 + (int) $proficiency->sort_order;
             if (isset($proficiencies[$rowId][$colId])) {
                 $proficiencies[$rowId][$colId]['value'] = (string) $proficiency->bonus . (string) $proficiency->dice . (string) $proficiency->spell_slot;

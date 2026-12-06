@@ -72,6 +72,10 @@ return [
     'Item' => 'An item',
     'Npc' => 'The NPC',
     //
+    //  Levels
+    'level{level}' => 'Level {level}',
+    'Unknown level' => 'Unknown level',
+    //
     //  List separator keep space char as is
     'and' => '{n, plural,
         =2 { and }

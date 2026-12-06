@@ -1,5 +1,6 @@
 <?php
 
+use common\helpers\LevelHelper;
 use common\helpers\WebResourcesHelper;
 use common\widgets\Button;
 use yii\helpers\Url;
@@ -23,7 +24,7 @@ $playerId = Yii::$app->session->get('playerId');
                                 'race' => $player->race?->name,
                             ]) ?>
                         </p>
-                        <p class="small mb-0"><?= $player->level?->name ?> <?= $player->alignment?->name ?> <?= $player->class?->name ?></p>
+                        <p class="small mb-0"><?= LevelHelper::getLevelName((int) $player->level) ?> <?= $player->alignment?->name ?> <?= $player->class?->name ?></p>
                         <?php
                         // Buttons are displayed only for the current player
                         if ($player->id === $playerId) {

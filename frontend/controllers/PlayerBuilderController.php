@@ -5,6 +5,7 @@ namespace frontend\controllers;
 use common\components\AppStatus;
 use common\components\AccessRightsManager;
 use common\helpers\FindModelHelper;
+use common\helpers\LevelHelper;
 use common\helpers\SaveHelper;
 use common\models\BackgroundItem;
 use common\models\ClassEquipment;
@@ -496,7 +497,7 @@ class PlayerBuilderController extends Controller
     private function newPlayerItem(Player &$player, Item &$item, int $quantity): PlayerItem
     {
         $isProficient = $player->isProficient($item->id) ? 1 : 0;
-        $proficiencyModifier = $isProficient ? $player->level?->proficiency_bonus : 0;
+        $proficiencyModifier = $isProficient ? LevelHelper::getProficiencyBonus((int) $player->level) : 0;
 
         $weaponProperties = PlayerManager::getPlayerWeaponProperties($player->id, $item->id, $proficiencyModifier ?? 0);
         $itemType = $item->itemType->name;
