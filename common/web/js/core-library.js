@@ -220,10 +220,22 @@ class TableManager {
  */
 class ToastManager {
 
-    /** Toasts deferred while a modal is open, flushed when the last one closes */
+    /** Toasts deferred until every modal is closed */
     static deferredToasts = [];
 
     static modalListenerAttached = false;
+
+    /** Timer of the pending flush attempt of the deferred toasts */
+    static flushTimer = null;
+
+    /** Toasts displayed from the deferred queue, retractable while a modal opens right after them */
+    static displayedDeferredToasts = [];
+
+    /** Delay before the first flush attempt of the deferred toasts */
+    static FLUSH_DELAY_MS = 1500;
+
+    /** A toast displayed from the deferred queue is retracted if a modal opens within this window */
+    static RETRACT_WINDOW_MS = 3000;
 
     /**
      * Displays a toast notification
@@ -232,7 +244,7 @@ class ToastManager {
      * @param {string} severity - Message severity level
      */
     static show(header, message, severity) {
-        this._displayOrDefer(header, message, severity, false);
+        this._display(header, message, severity);
     }
 
     /**
@@ -245,28 +257,27 @@ class ToastManager {
      * @param {string} severity - Message severity level
      */
     static showOnceModalsClosed(header, message, severity) {
-        this._displayOrDefer(header, message, severity, true);
+        // Queue first and flush later: the outcome modal can open AFTER the
+        // event arrives (the notification long-poll may return before the
+        // action response that displays the modal), so the modal state must
+        // be re-checked when flushing, not only on arrival
+        this.deferredToasts.push([header, message, severity]);
+        this._listenForModalClose();
+        this._scheduleFlush();
     }
 
     /**
-     * Displays the toast or defers it while a modal is open
+     * Displays a toast notification
      * @param {string} header - Toast header text
      * @param {string} message - Main toast message
      * @param {string} severity - Message severity level
-     * @param {boolean} deferWhileModalOpen - Defer the toast while a modal is open
      */
-    static _displayOrDefer(header, message, severity, deferWhileModalOpen) {
-        Logger.log(2, '_displayOrDefer', `header=${header}, message=${message}, severity=${severity}, defer=${deferWhileModalOpen}`);
+    static _display(header, message, severity) {
+        Logger.log(2, '_display', `header=${header}, message=${message}, severity=${severity}`);
 
         const target = '#toastContainer';
         if (!DOMUtils.exists(target))
             return;
-
-        if (deferWhileModalOpen && document.querySelector('.modal.show')) {
-            this.deferredToasts.push([header, message, severity]);
-            this._listenForModalClose();
-            return;
-        }
 
         AjaxUtils.request({
             url: 'site/ajax-toast',
@@ -284,8 +295,23 @@ class ToastManager {
     }
 
     /**
-     * Installs the one-time listener that flushes the deferred toasts
-     * when a modal is closed
+     * Schedules the first flush attempt of the deferred toasts: toasts for
+     * players with no modal open (e.g. not involved in the action) are
+     * displayed after this delay
+     */
+    static _scheduleFlush() {
+        if (this.flushTimer !== null) {
+            return;
+        }
+        this.flushTimer = setTimeout(() => {
+            this.flushTimer = null;
+            this._flushDeferredToasts();
+        }, this.FLUSH_DELAY_MS);
+    }
+
+    /**
+     * Installs the one-time listeners that manage the deferred toasts:
+     * flush when a modal is closed, retract when a modal opens
      */
     static _listenForModalClose() {
         if (this.modalListenerAttached) {
@@ -293,17 +319,87 @@ class ToastManager {
         }
         this.modalListenerAttached = true;
         document.addEventListener('hidden.bs.modal', () => this._flushDeferredToasts());
+        document.addEventListener('show.bs.modal', () => this._retractDisplayedToasts());
     }
 
     /**
-     * Displays the toasts deferred while a modal was open
+     * Displays the deferred toasts, unless a modal is open
      */
     static _flushDeferredToasts() {
+        if (this.deferredToasts.length === 0) {
+            return;
+        }
         if (document.querySelector('.modal.show')) {
             return;
         }
         const deferred = this.deferredToasts.splice(0);
-        deferred.forEach(([header, message, severity]) => this.show(header, message, severity));
+        deferred.forEach(([header, message, severity]) => this._displayTrackedToast(header, message, severity));
+    }
+
+    /**
+     * Displays a toast from the deferred queue and keeps track of it, so
+     * that it can be retracted if a modal opens right after (the modal may
+     * open after a flush attempt even though it would have triggered the
+     * deferral)
+     * @param {string} header - Toast header text
+     * @param {string} message - Main toast message
+     * @param {string} severity - Message severity level
+     */
+    static _displayTrackedToast(header, message, severity) {
+        const target = '#toastContainer';
+        if (!DOMUtils.exists(target))
+            return;
+
+        const displayedAt = Date.now();
+        AjaxUtils.request({
+            url: 'site/ajax-toast',
+            data: {
+                messageHeader: header,
+                message: message,
+                severity: severity
+            },
+            successCallback: (response) => {
+                if (!response.error) {
+                    this._appendAndShowToast(target, response);
+                    this.displayedDeferredToasts.push({
+                        uuid: response.UUID,
+                        header: header,
+                        message: message,
+                        severity: severity,
+                        displayedAt: displayedAt
+                    });
+                }
+            }
+        });
+    }
+
+    /**
+     * Removes the toasts recently displayed from the deferred queue and
+     * queues them again: they will be re-displayed when the modal closes
+     */
+    static _retractDisplayedToasts() {
+        if (this.displayedDeferredToasts.length === 0) {
+            return;
+        }
+        const now = Date.now();
+        const retracted = [];
+        this.displayedDeferredToasts = this.displayedDeferredToasts.filter((entry) => {
+            if (now - entry.displayedAt > this.RETRACT_WINDOW_MS) {
+                return false;
+            }
+            const element = document.getElementById(entry.uuid);
+            if (element === null) {
+                return false;
+            }
+            element.remove();
+            retracted.push([entry.header, entry.message, entry.severity]);
+            return false;
+        });
+        if (retracted.length > 0) {
+            Logger.log(2, '_retractDisplayedToasts', `retracted=${retracted.length}`);
+            this.deferredToasts.push(...retracted);
+            this._scheduleFlush();
+        }
     }
 
     /**
