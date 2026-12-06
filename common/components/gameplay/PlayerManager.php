@@ -184,6 +184,10 @@ class PlayerManager extends BaseManager
         $newXP = $player->experience_points + $gainedXp;
         $updateSetStatement['experience_points'] = $newXP;
 
+        // Keep the in-memory player in sync so that a further XP gain within
+        // the same action is evaluated against the new total
+        $player->experience_points = $newXP;
+
         $newLevelId = null;
         $levelId = 1;
         while ($newLevelId === null && $levelId <= LevelHelper::MAX_LEVEL) {
@@ -192,6 +196,14 @@ class PlayerManager extends BaseManager
                 $newLevelId = $levelId;
             }
             $levelId++;
+        }
+
+        // Beyond the maximum XP threshold the player stays at the maximum level
+        if ($newLevelId === null) {
+            $maxLevel = LevelHelper::getLevel(LevelHelper::MAX_LEVEL);
+            if ($maxLevel !== null && $newXP >= $maxLevel['xpMin']) {
+                $newLevelId = LevelHelper::MAX_LEVEL;
+            }
         }
 
         if (($newLevelId ?? 1) <> $player->level) {
@@ -292,6 +304,7 @@ class PlayerManager extends BaseManager
                     'newLevelId' => $newLevelId,
                     'newLevelName' => LevelHelper::getLevelName($newLevelId),
                     'proficiencyBonus' => LevelHelper::getProficiencyBonus($newLevelId),
+                    'toastHeader' => LocalizeMessageHelper::changeLevelToastHeader(),
                     'toastMessage' => LocalizeMessageHelper::changeLevelToastMessage(
                         $player->name,
                         LevelHelper::getLevelName($newLevelId)

@@ -325,7 +325,8 @@ class NotificationClient {
 
         const toastMessage = (this.playerId === detail.playerId) ? detail.toastMessage?.current : detail.toastMessage?.other;
         if (toastMessage) {
-            ToastManager.showOnceModalsClosed('Level up', toastMessage, 'success');
+            const toastHeader = typeof detail.toastHeader === 'string' ? detail.toastHeader : 'Level up';
+            ToastManager.showOnceModalsClosed(toastHeader, toastMessage, 'success');
         }
 
         // Refresh the VTT data: the player sheet of the leveled player and

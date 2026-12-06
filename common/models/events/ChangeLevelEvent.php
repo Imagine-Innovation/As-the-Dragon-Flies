@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace common\models\events;
 
 use common\helpers\LevelHelper;
@@ -22,6 +24,7 @@ use Yii;
  *     previousLevelName: string,
  *     newLevelName: string,
  *     proficiencyBonus: int,
+ *     toastHeader: string,
  *     toastMessage: array{current: string, other: string},
  *     timestamp: int
  * }

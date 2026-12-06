@@ -237,6 +237,9 @@ class ToastManager {
     /** A toast displayed from the deferred queue is retracted if a modal opens within this window */
     static RETRACT_WINDOW_MS = 3000;
 
+    /** Maximum display attempts for a deferred toast before it is dropped */
+    static MAX_TOAST_ATTEMPTS = 3;
+
     /**
      * Displays a toast notification
      * @param {string} header - Toast header text
@@ -261,7 +264,7 @@ class ToastManager {
         // event arrives (the notification long-poll may return before the
         // action response that displays the modal), so the modal state must
         // be re-checked when flushing, not only on arrival
-        this.deferredToasts.push([header, message, severity]);
+        this.deferredToasts.push({header: header, message: message, severity: severity, attempts: 0});
         this._listenForModalClose();
         this._scheduleFlush();
     }
@@ -333,7 +336,7 @@ class ToastManager {
             return;
         }
         const deferred = this.deferredToasts.splice(0);
-        deferred.forEach(([header, message, severity]) => this._displayTrackedToast(header, message, severity));
+        deferred.forEach((toast) => this._displayTrackedToast(toast));
     }
 
     /**
@@ -341,11 +344,9 @@ class ToastManager {
      * that it can be retracted if a modal opens right after (the modal may
      * open after a flush attempt even though it would have triggered the
      * deferral)
-     * @param {string} header - Toast header text
-     * @param {string} message - Main toast message
-     * @param {string} severity - Message severity level
+     * @param {Object} toast - Deferred toast (header, message, severity, attempts)
      */
-    static _displayTrackedToast(header, message, severity) {
+    static _displayTrackedToast(toast) {
         const target = '#toastContainer';
         if (!DOMUtils.exists(target))
             return;
@@ -354,23 +355,48 @@ class ToastManager {
         AjaxUtils.request({
             url: 'site/ajax-toast',
             data: {
-                messageHeader: header,
-                message: message,
-                severity: severity
+                messageHeader: toast.header,
+                message: toast.message,
+                severity: toast.severity
             },
             successCallback: (response) => {
                 if (!response.error) {
+                    if (document.querySelector('.modal.show')) {
+                        // A modal opened while the request was pending:
+                        // keep the toast deferred, it will be displayed when
+                        // the modal closes
+                        this._requeue(toast);
+                        return;
+                    }
                     this._appendAndShowToast(target, response);
                     this.displayedDeferredToasts.push({
                         uuid: response.UUID,
-                        header: header,
-                        message: message,
-                        severity: severity,
+                        header: toast.header,
+                        message: toast.message,
+                        severity: toast.severity,
                         displayedAt: displayedAt
                     });
+                    return;
                 }
-            }
+                this._requeue(toast);
+            },
+            errorCallback: () => this._requeue(toast)
         });
+    }
+
+    /**
+     * Queues a toast again after a failed display attempt, until the
+     * maximum number of attempts is reached
+     * @param {Object} toast - Deferred toast (header, message, severity, attempts)
+     */
+    static _requeue(toast) {
+        toast.attempts += 1;
+        if (toast.attempts >= this.MAX_TOAST_ATTEMPTS) {
+            Logger.log(1, '_requeue', `Dropping toast after ${toast.attempts} attempts: ${toast.message}`);
+            return;
+        }
+        this.deferredToasts.push(toast);
+        this._scheduleFlush();
     }
 
     /**
@@ -392,7 +418,7 @@ class ToastManager {
                 return false;
             }
             element.remove();
-            retracted.push([entry.header, entry.message, entry.severity]);
+            retracted.push({header: entry.header, message: entry.message, severity: entry.severity, attempts: 0});
             return false;
         });
         if (retracted.length > 0) {

@@ -42,6 +42,9 @@ final class LevelHelperTest extends Unit
 
     public function testReturnsLocalizedLevelCaption(): void
     {
+        self::assertSame('Level 5', LevelHelper::getLevelName(5, 'en'));
+        self::assertSame('Niveau 5', LevelHelper::getLevelName(5, 'fr'));
+
         $caption = LevelHelper::getLevelName(5);
 
         self::assertStringContainsString('5', $caption);

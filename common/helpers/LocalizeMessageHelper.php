@@ -3,6 +3,7 @@
 namespace common\helpers;
 
 use Yii;
+use yii\helpers\Html;
 
 final class LocalizeMessageHelper
 {
@@ -103,7 +104,7 @@ final class LocalizeMessageHelper
         ]);
 
         $otherString = Yii::t('app/game', '{playerName} reached level {levelName}', [
-            'playerName' => $playerName ?? '',
+            'playerName' => Html::encode($playerName ?? ''),
             'levelName' => $levelName ?? '',
         ]);
 
@@ -111,6 +112,16 @@ final class LocalizeMessageHelper
             'current' => $currentString,
             'other' => $otherString,
         ];
+    }
+
+    /**
+     * Localized header for the change-level toast
+     *
+     * @return string
+     */
+    public static function changeLevelToastHeader(): string
+    {
+        return Yii::t('app/game', 'Level up');
     }
 
     /**
