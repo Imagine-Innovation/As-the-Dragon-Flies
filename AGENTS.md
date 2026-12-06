@@ -1,4 +1,4 @@
-# Guidelines & AI Agent Directives for Google Jules
+# Guidelines & AI Agent Directives
 
 This document sets guidelines, structural rules, coding standards, testing requirements, tool execution parameters, and agentic engineering principles to enable Google Jules to generate highly relevant, maintainable, and robust code for this project.
 
