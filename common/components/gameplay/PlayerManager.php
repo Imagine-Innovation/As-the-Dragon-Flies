@@ -128,6 +128,7 @@ class PlayerManager extends BaseManager
      *      gainedXp: int,
      *      gainedGp: int,
      *      gainedItems: non-empty-array<Item>|array{},
+     *      levelUp: array{previousLevelId: int, previousLevelName: string, newLevelId: int, newLevelName: string, proficiencyBonus: int}|null,
      *  } $stats
      */
     public array $stats = [
@@ -135,6 +136,7 @@ class PlayerManager extends BaseManager
         'gainedXp' => 0,
         'gainedGp' => 0,
         'gainedItems' => [],
+        'levelUp' => null,
     ];
 
     /**
@@ -165,6 +167,7 @@ class PlayerManager extends BaseManager
             'gainedXp' => 0,
             'gainedGp' => 0,
             'gainedItems' => [],
+            'levelUp' => null,
         ];
     }
 
@@ -366,7 +369,15 @@ class PlayerManager extends BaseManager
         }
 
         if (isset($updateSetStatement['level'])) {
-            $this->raiseChangeLevelEvent($this->player, $previousLevelId, (int) $updateSetStatement['level']);
+            $newLevelId = (int) $updateSetStatement['level'];
+            $this->stats['levelUp'] = [
+                'previousLevelId' => $previousLevelId,
+                'previousLevelName' => LevelHelper::getLevelName($previousLevelId),
+                'newLevelId' => $newLevelId,
+                'newLevelName' => LevelHelper::getLevelName($newLevelId),
+                'proficiencyBonus' => LevelHelper::getProficiencyBonus($newLevelId),
+            ];
+            $this->raiseChangeLevelEvent($this->player, $previousLevelId, $newLevelId);
         }
 
         $this->stats['gainedGp'] += $outcome->gained_gp ?? 0;
