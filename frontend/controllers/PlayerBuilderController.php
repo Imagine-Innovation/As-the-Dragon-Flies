@@ -497,7 +497,7 @@ class PlayerBuilderController extends Controller
     private function newPlayerItem(Player &$player, Item &$item, int $quantity): PlayerItem
     {
         $isProficient = $player->isProficient($item->id) ? 1 : 0;
-        $proficiencyModifier = $isProficient ? LevelHelper::getProficiencyBonus((int) $player->level_id) : 0;
+        $proficiencyModifier = $isProficient ? LevelHelper::getProficiencyBonus((int) $player->level) : 0;
 
         $weaponProperties = PlayerManager::getPlayerWeaponProperties($player->id, $item->id, $proficiencyModifier ?? 0);
         $itemType = $item->itemType->name;

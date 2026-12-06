@@ -12,7 +12,7 @@ use yii\widgets\ActiveForm;
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?= $form->field($model, 'level_id')->textInput() ?>
+    <?= $form->field($model, 'level')->textInput() ?>
 
     <?= $form->field($model, 'user_id')->textInput() ?>
 

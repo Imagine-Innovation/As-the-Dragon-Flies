@@ -41,7 +41,7 @@ $route = $player->status === AppStatus::ACTIVE->value ? 'player/view' : 'player/
 
         <div>
             <p>
-                <span class="badge badge-warning"><?= LevelHelper::getLevelName((int) $player->level_id) ?></span>
+                <span class="badge badge-warning"><?= LevelHelper::getLevelName((int) $player->level) ?></span>
                 <span class="badge badge-warning"><?= $player->alignment->name ?? 'Undefined' ?></span>
                 <span class="badge badge-warning"><?= $player->class->name ?? 'Undefined' ?></span>
             </p>

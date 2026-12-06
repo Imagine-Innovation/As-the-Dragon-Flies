@@ -1249,7 +1249,7 @@ final class CombatManager extends BaseManager
             $isThrown && $isMelee,
         );
 
-        $proficiencyBonus = LevelHelper::getProficiencyBonus((int) $player->level_id);
+        $proficiencyBonus = LevelHelper::getProficiencyBonus((int) $player->level);
         $isProficient = (bool) $player->isProficient($weapon->item_id);
 
         $damageDice = $twoHanded && $weapon->versatile_dice ? $weapon->versatile_dice : ($weapon->damage_dice ?? '1d4');

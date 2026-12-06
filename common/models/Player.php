@@ -16,7 +16,7 @@ use Yii;
  *
  * @property int $id Primary key
  * @property int $class_id Foreign key to “character_class” table
- * @property int $level_id Foreign key to “level” table
+ * @property int $level Level of the player, between 1 and 20
  * @property int $user_id Foreign key to “user” table
  * @property int $race_id Foreign key to “race” table
  * @property int $background_id Foreign key to “background” table
@@ -127,13 +127,13 @@ class Player extends \yii\db\ActiveRecord
         return [
             [['alignment_id', 'image_id', 'quest_id', 'name', 'history', 'gender', 'age', 'speed', 'created_at', 'updated_at',
                 'head_item_id', 'chest_item_id', 'right_hand_item_id', 'left_hand_item_id', 'back_item_id'], 'default', 'value' => null],
-            [['level_id'], 'default', 'value' => 1],
+            [['level'], 'default', 'value' => 1],
             [['status'], 'default', 'value' => AppStatus::INACTIVE->value],
             [['status'], 'in', 'range' => AppStatus::getValuesForPlayer()],
             [['experience_points'], 'default', 'value' => 0],
             [['armor_class'], 'default', 'value' => 10],
             [['class_id', 'user_id', 'race_id', 'background_id'], 'required'],
-            [['class_id', 'level_id', 'user_id', 'race_id', 'background_id', 'alignment_id', 'image_id', 'quest_id', 'status', 'age', 'experience_points', 'hit_points', 'max_hit_points', 'armor_class', 'speed', 'created_at', 'updated_at',
+            [['class_id', 'level', 'user_id', 'race_id', 'background_id', 'alignment_id', 'image_id', 'quest_id', 'status', 'age', 'experience_points', 'hit_points', 'max_hit_points', 'armor_class', 'speed', 'created_at', 'updated_at',
                 'head_item_id', 'chest_item_id', 'right_hand_item_id', 'left_hand_item_id', 'back_item_id'], 'integer'],
             [['head_item_id'], 'exist', 'skipOnError' => true, 'targetClass' => PlayerItem::class, 'targetAttribute' => ['id' => 'player_id', 'head_item_id' => 'item_id']],
             [['chest_item_id'], 'exist', 'skipOnError' => true, 'targetClass' => PlayerItem::class, 'targetAttribute' => ['id' => 'player_id', 'chest_item_id' => 'item_id']],
@@ -150,7 +150,7 @@ class Player extends \yii\db\ActiveRecord
             [['class_id'], 'exist', 'skipOnError' => true, 'targetClass' => CharacterClass::class, 'targetAttribute' => ['class_id' => 'id']],
             [['alignment_id'], 'exist', 'skipOnError' => true, 'targetClass' => Alignment::class, 'targetAttribute' => ['alignment_id' => 'id']],
             [['background_id'], 'exist', 'skipOnError' => true, 'targetClass' => Background::class, 'targetAttribute' => ['background_id' => 'id']],
-            [['level_id'], 'in', 'skipOnError' => true, 'range' => LevelHelper::getLevelIds()],
+            [['level'], 'in', 'skipOnError' => true, 'range' => LevelHelper::getLevelIds()],
             [['image_id'], 'exist', 'skipOnError' => true, 'targetClass' => Image::class, 'targetAttribute' => ['image_id' => 'id']],
             [['quest_id'], 'exist', 'skipOnError' => true, 'targetClass' => Quest::class, 'targetAttribute' => ['quest_id' => 'id']],
         ];
@@ -164,7 +164,7 @@ class Player extends \yii\db\ActiveRecord
         return [
             'id' => 'Primary key',
             'class_id' => 'Foreign key to “character_class” table',
-            'level_id' => 'Foreign key to “level” table',
+            'level' => 'Level',
             'user_id' => 'Foreign key to “user” table',
             'race_id' => 'Foreign key to “race” table',
             'background_id' => 'Foreign key to “background” table',
@@ -673,7 +673,7 @@ class Player extends \yii\db\ActiveRecord
         $age = $this->age ? "{$this->age}-years-old" : '';
         $alignment = $this->alignment ? $this->alignment->name : '';
         $raceName = $this->race->name ?? '';
-        $levelName = LevelHelper::getLevelName((int) $this->level_id);
+        $levelName = LevelHelper::getLevelName((int) $this->level);
         $className = $this->class->name ?? '';
         $description = "{$age} {$gender} {$raceName}, {$levelName} {$alignment} {$className}";
         return strtolower($description);

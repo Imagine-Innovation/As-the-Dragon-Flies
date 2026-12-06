@@ -248,7 +248,7 @@ class TavernManager extends BaseManager
             'denied' => true,
             'reason' => Yii::t('app/game', '{playerName} level {levelName} not between {minLevel} and {maxLevel}', [
                 'playerName' => $player->name,
-                'levelName' => LevelHelper::getLevelName((int) $player->level_id),
+                'levelName' => LevelHelper::getLevelName((int) $player->level),
                 'minLevel' => $story->min_level ?? 1,
                 'maxLevel' => $story->max_level ?? 99,
             ])
@@ -370,7 +370,7 @@ class TavernManager extends BaseManager
     private function isPlayerLevelValid(Player &$player): bool
     {
         $story = $this->getStory();
-        return $story->min_level <= $player->level_id && $player->level_id <= $story->max_level;
+        return $story->min_level <= $player->level && $player->level <= $story->max_level;
     }
 
     /**

@@ -194,9 +194,9 @@ class PlayerManager extends BaseManager
             $levelId++;
         }
 
-        if (($newLevelId ?? 1) <> $player->level_id) {
-            $previousLevelId = (int) $player->level_id;
-            $updateSetStatement['level_id'] = $newLevelId ?? 1;
+        if (($newLevelId ?? 1) <> $player->level) {
+            $previousLevelId = (int) $player->level;
+            $updateSetStatement['level'] = $newLevelId ?? 1;
             $this->processLevelUp($player, $previousLevelId, $newLevelId ?? 1);
         }
 
@@ -221,7 +221,7 @@ class PlayerManager extends BaseManager
 
         // Keep the in-memory player in sync so that a further XP gain within
         // the same action is evaluated against the new level
-        $player->level_id = $newLevelId;
+        $player->level = $newLevelId;
 
         if ($newLevel === null) {
             return;
@@ -339,7 +339,7 @@ class PlayerManager extends BaseManager
 
         $updateSetStatement = [];
         if ($outcome->gained_xp > 0) {
-            $previousLevelId = (int) $this->player->level_id;
+            $previousLevelId = (int) $this->player->level;
             $updateSetStatement = $this->updateXp($this->player, $outcome->gained_xp);
         }
 
@@ -352,8 +352,8 @@ class PlayerManager extends BaseManager
             Player::updateAll($updateSetStatement, ['id' => $this->player->id]);
         }
 
-        if (isset($updateSetStatement['level_id'])) {
-            $this->raiseChangeLevelEvent($this->player, $previousLevelId, (int) $updateSetStatement['level_id']);
+        if (isset($updateSetStatement['level'])) {
+            $this->raiseChangeLevelEvent($this->player, $previousLevelId, (int) $updateSetStatement['level']);
         }
 
         $this->stats['gainedGp'] += $outcome->gained_gp ?? 0;

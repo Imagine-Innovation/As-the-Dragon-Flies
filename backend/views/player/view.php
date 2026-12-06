@@ -11,7 +11,7 @@ $this->params['breadcrumbs'][] = ['label' => 'Players', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 
 $cards = ['abilities', 'skills', 'combat-stats', 'attacks'];
-$proficiencyBonus = LevelHelper::getProficiencyBonus((int) $model->level_id);
+$proficiencyBonus = LevelHelper::getProficiencyBonus((int) $model->level);
 ?>
 <div class="container">
     <!-- Character Header -->

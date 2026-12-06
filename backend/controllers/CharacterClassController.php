@@ -162,7 +162,7 @@ class CharacterClassController extends Controller
     {
         // Features
         foreach ($model->classFeatures as $feature) {
-            $rowId = (int) $feature->level_id;
+            $rowId = (int) $feature->level;
             if (isset($proficiencies[$rowId][2])) {
                 $proficiencies[$rowId][2]['value'] = $this->formatFeature($feature);
             }
@@ -170,7 +170,7 @@ class CharacterClassController extends Controller
 
         // Proficiencies
         foreach ($model->classProficiencies as $proficiency) {
-            $rowId = (int) $proficiency->level_id;
+            $rowId = (int) $proficiency->level;
             $colId = 2 + (int) $proficiency->sort_order;
             if (isset($proficiencies[$rowId][$colId])) {
                 $proficiencies[$rowId][$colId]['value'] = (string) $proficiency->bonus . (string) $proficiency->dice . (string) $proficiency->spell_slot;

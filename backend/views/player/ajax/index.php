@@ -57,7 +57,7 @@ $imgPath = WebResourcesHelper::imagePath();
                                 </a>
                             </td>
                             <td class="text-center"><?= Status::icon($model->status) ?></td>
-                            <td><?= LevelHelper::getLevelName((int) $model->level_id) ?></td>
+                            <td><?= LevelHelper::getLevelName((int) $model->level) ?></td>
                             <td><?= $model->race->name ?? 'Unknown race' ?></td>
                             <td><?= $model->class->name ?? 'Unknown class' ?></td>
                             <td><?= $model->background->name ?></td>
