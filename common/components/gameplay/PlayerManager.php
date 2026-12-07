@@ -47,8 +47,7 @@ class PlayerManager extends BaseManager
 
         foreach ($playerAbilities as $playerAbility) {
             $ability = $playerAbility->ability;
-            $savingThrow = $playerAbility->modifier + ($playerAbility->is_saving_throw
-                        ? $proficiencyModifier : 0);
+            $savingThrow = $playerAbility->modifier + ($playerAbility->is_saving_throw ? $proficiencyModifier : 0);
             $playerData = [
                 'code' => $ability->code,
                 'name' => $ability->name,
@@ -243,7 +242,6 @@ class PlayerManager extends BaseManager
         }
 
         $this->recalculateBonusesAndModifiers($player, $newLevel['proficiencyBonus']);
-
     }
 
     /**
@@ -270,8 +268,7 @@ class PlayerManager extends BaseManager
                 continue;
             }
 
-            if ($playerItem->attack_modifier == $weaponProperties['attackModifier']
-                    && $playerItem->damage == $weaponProperties['damage']) {
+            if ($playerItem->attack_modifier == $weaponProperties['attackModifier'] && $playerItem->damage == $weaponProperties['damage']) {
                 continue;
             }
 
@@ -293,9 +290,6 @@ class PlayerManager extends BaseManager
     private function raiseChangeLevelEvent(Player $player, int $previousLevelId, int $newLevelId): void
     {
         $quest = $this->quest ?? $player->quest;
-        if ($quest === null) {
-            return;
-        }
 
         try {
             $event = EventFactory::createEvent('change-level', $player, $quest, [
@@ -309,8 +303,8 @@ class PlayerManager extends BaseManager
                     'proficiencyBonus' => LevelHelper::getProficiencyBonus($newLevelId),
                     'toastHeader' => LocalizeMessageHelper::changeLevelToastHeader(),
                     'toastMessage' => LocalizeMessageHelper::changeLevelToastMessage(
-                        $player->name,
-                        LevelHelper::getLevelName($newLevelId)
+                            $player->name,
+                            LevelHelper::getLevelName($newLevelId)
                     ),
                 ],
             ]);
@@ -355,7 +349,6 @@ class PlayerManager extends BaseManager
 
         $updateSetStatement = [];
         if ($outcome->gained_xp > 0) {
-            $previousLevelId = (int) $this->player->level;
             $updateSetStatement = $this->updateXp($this->player, $outcome->gained_xp);
         }
 
@@ -369,14 +362,9 @@ class PlayerManager extends BaseManager
         }
 
         if (isset($updateSetStatement['level'])) {
+            $previousLevelId = (int) $this->player->level;
             $newLevelId = (int) $updateSetStatement['level'];
-            $this->stats['levelUp'] = [
-                'previousLevelId' => $previousLevelId,
-                'previousLevelName' => LevelHelper::getLevelName($previousLevelId),
-                'newLevelId' => $newLevelId,
-                'newLevelName' => LevelHelper::getLevelName($newLevelId),
-                'proficiencyBonus' => LevelHelper::getProficiencyBonus($newLevelId),
-            ];
+            $this->stats['levelUp'] = $this->setLevelUpStat($previousLevelId, $newLevelId);
             $this->raiseChangeLevelEvent($this->player, $previousLevelId, $newLevelId);
         }
 
@@ -385,6 +373,23 @@ class PlayerManager extends BaseManager
             return;
         }
         $this->stats['gainedItems'][] = $outcome->item;
+    }
+
+    /**
+     *
+     * @param int $previousLevelId
+     * @param int $newLevelId
+     * @return array{previousLevelId: int, previousLevelName: string, newLevelId: int, newLevelName: string, proficiencyBonus: int}
+     */
+    private function setLevelUpStat(int $previousLevelId, int $newLevelId): array
+    {
+        return [
+            'previousLevelId' => $previousLevelId,
+            'previousLevelName' => LevelHelper::getLevelName($previousLevelId),
+            'newLevelId' => $newLevelId,
+            'newLevelName' => LevelHelper::getLevelName($newLevelId),
+            'proficiencyBonus' => LevelHelper::getProficiencyBonus($newLevelId),
+        ];
     }
 
     /**
@@ -422,10 +427,10 @@ class PlayerManager extends BaseManager
     private function getDexterityModifier(Player $player): int
     {
         $dexAbility = PlayerAbility::find()
-            ->alias('pa')
-            ->innerJoin(['a' => 'ability'], 'a.id = pa.ability_id')
-            ->where(['pa.player_id' => $player->id, 'a.code' => 'DEX'])
-            ->one();
+                ->alias('pa')
+                ->innerJoin(['a' => 'ability'], 'a.id = pa.ability_id')
+                ->where(['pa.player_id' => $player->id, 'a.code' => 'DEX'])
+                ->one();
 
         return $dexAbility ? (int) $dexAbility->modifier : 0;
     }
@@ -514,8 +519,9 @@ class PlayerManager extends BaseManager
         $additionalAc = 0;
         $processedItemIds = [];
 
+        /** @var int|null $itemId */
         foreach ($otherSlotIds as $itemId) {
-            if (!$itemId || in_array($itemId, $processedItemIds, true)) {
+            if ($itemId === null || in_array($itemId, $processedItemIds, true)) {
                 continue;
             }
             $processedItemIds[] = $itemId;

@@ -103,7 +103,7 @@ final class LocalizeMessageHelper
             'levelName' => $levelName ?? '',
         ]);
 
-        $otherString = Yii::t('app/game', '{playerName} reached level {levelName}', [
+        $otherString = Yii::t('app/game', '{playerName} leveled-up {levelName}', [
             'playerName' => Html::encode($playerName ?? ''),
             'levelName' => $levelName ?? '',
         ]);

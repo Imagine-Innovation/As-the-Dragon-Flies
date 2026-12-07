@@ -78,7 +78,7 @@ class ChangeLevelEvent extends Event
         $playerName = $this->detail['playerName'] ?? $this->player->name;
         $levelName = LevelHelper::getLevelName((int) ($this->detail['newLevelId'] ?? 0), $this->language);
 
-        $message = Yii::t('app/game', '{playerName} reached level {levelName}',
+        $message = Yii::t('app/game', '{playerName} leveled-up {levelName}',
                         [
                             'playerName' => $playerName,
                             'levelName' => $levelName,

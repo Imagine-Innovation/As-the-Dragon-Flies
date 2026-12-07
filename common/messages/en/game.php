@@ -39,7 +39,7 @@ return [
     'gained item' => 'You now have a {itemName} in your back bag',
     'Level up' => 'Level up',
     'You reached level {levelName}' => 'You reached {levelName}!',
-    '{playerName} reached level {levelName}' => '{playerName} reached {levelName}!',
+    '{playerName} leveled-up {levelName}' => '{playerName} has now leveled up to {levelName}!',
     'level up description' => '{playerName} is now level {newLevelName} (previously {previousLevelName}, proficiency bonus +{proficiencyBonus})',
     'Player\'s equipment' => 'Player’s equipment',
     'Equipment' => 'Equipment',

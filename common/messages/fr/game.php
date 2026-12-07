@@ -39,7 +39,7 @@ return [
     'gained item' => 'Tu as maintenant un(e) {itemName} dans ton sac à dos',
     'Level up' => 'Niveau supérieur',
     'You reached level {levelName}' => 'Tu as atteint « {levelName} » !',
-    '{playerName} reached level {levelName}' => '{playerName} atteint « {levelName} » !',
+    '{playerName} leveled-up {levelName}' => '{playerName} atteint « {levelName} » !',
     'level up description' => '{playerName} est maintenant niveau « {newLevelName} » (auparavant « {previousLevelName} », bonus de maîtrise +{proficiencyBonus})',
     'Player\'s equipment' => 'Équipement du joueur',
     'Equipment' => 'Équipement',
