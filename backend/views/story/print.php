@@ -214,7 +214,7 @@ $t = match ($lang) {
                                         echo '<li>NPC: ' . Html::encode($action->npc->name ?? 'Unknown') . '</li>';
                                         if ($action->npc?->first_dialog_id) {
                                             echo "<h6>{$t['dialog']}</h6><div class=\"dialog-tree\">";
-                                            echo $this->renderFile('@app/views/mission/snippets/dialog.php', ['dialog' => $action->npc->firstDialog]);
+                                            echo $this->renderFile('@app/views/mission/snippets/dialog-tree.php', ['dialog' => $action->npc->firstDialog]);
                                             echo "</div>";
                                         }
                                     }

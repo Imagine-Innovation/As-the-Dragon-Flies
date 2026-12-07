@@ -30,6 +30,15 @@ $storyRoot = WebResourcesHelper::storyRootPath($model->id);
             <?=
             Button::widget([
                 'mode' => 'icon',
+                'url' => Url::toRoute(['story/print', 'id' => $model->id]),
+                'icon' => 'bi-printer',
+                'style' => 'actions__item',
+                'tooltip' => 'Print story',
+            ])
+            ?>
+            <?=
+            Button::widget([
+                'mode' => 'icon',
                 'url' => Url::toRoute(['story/export', 'id' => $model->id]),
                 'icon' => 'bi-filetype-json',
                 'style' => 'actions__item',
