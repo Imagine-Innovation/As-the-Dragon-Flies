@@ -31,6 +31,14 @@ use yii\helpers\Html;
             <?php if ($outcome->next_mission_id): ?>
                 <p><span class="fw-bold"><?= $t['next_mission'] ?></span>: <?= Html::encode($outcome->nextMission->name ?? '') ?></p>
             <?php endif; ?>
+            <?php if ($outcome->dialogs): ?>
+                <?php foreach ($outcome->dialogs as $dialog): ?>
+                    <h6><?= $t['dialog'] ?></h6>
+                    <div class="dialog-tree">
+                        <?= $this->renderFile('@app/views/mission/snippets/dialog-tree.php', ['dialog' => $dialog]) ?>
+                    </div>
+                <?php endforeach; ?>
+            <?php endif; ?>
         </div>
     <?php endforeach; ?>
 <?php endif; ?>

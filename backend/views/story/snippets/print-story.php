@@ -29,15 +29,23 @@ use yii\helpers\Html;
                         <li><span class="fw-bold"><?= $t['players'] ?>:</span> <?= $story->min_players ?> - <?= $story->max_players ?></li>
                         <li><span class="fw-bold">Status:</span> <?= AppStatus::from($story->status)->getLabel() ?></li>
                         <li><span class="fw-bold">Language:</span> <?= Html::encode($story->language) ?></li>
+                        <?php if ($story->storyClasses): ?>
+                            <li><span class="fw-bold"><?= $t['classes'] ?>:</span>
+                                <?= implode(', ', array_map(
+                                        fn($storyClass) => Html::encode($storyClass->class->name ?? ''),
+                                        $story->storyClasses
+                                )) ?>
+                            </li>
+                        <?php endif; ?>
                     </ul>
                 </div>
-                <?php if ($story->tags): ?>
+                <?php if ($story->storyTags): ?>
                     <div class="story-tags mb-3">
                         <span class="fw-bold"><?= $t['tags'] ?>:</span>
-                        <?php foreach ($story->tags as $tag): ?>
-                            <span class="badge text-bg-secondary"><?= Html::encode($tag->name) ?></span>
-                            <?php if (!empty($tag->description)): ?>
-                                <div class="ms-3 small text-muted"><?= MarkDown::widget(['content' => $tag->description ?? '']) ?></div>
+                        <?php foreach ($story->storyTags as $storyTag): ?>
+                            <span class="badge text-bg-secondary"><?= Html::encode($storyTag->tag->name ?? '') ?></span>
+                            <?php if (!empty($storyTag->tag->description)): ?>
+                                <div class="ms-3 small text-muted"><?= MarkDown::widget(['content' => $storyTag->tag->description ?? '']) ?></div>
                             <?php endif; ?>
                         <?php endforeach; ?>
                     </div>

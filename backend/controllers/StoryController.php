@@ -25,6 +25,57 @@ class StoryController extends Controller
 {
 
     /**
+     * Relation graph describing the full Story content, shared by the JSON
+     * export and the print view.
+     */
+    private const STORY_RELATIONS = [
+        'storyClasses',
+        'storyTags',
+        'chapters',
+        'chapters.missions',
+        'chapters.missions.decors',
+        'chapters.missions.decors.traps',
+        'chapters.missions.decors.passages',
+        'chapters.missions.npcs',
+        'chapters.missions.npcs.npcType',
+        'chapters.missions.npcs.dialogs',
+        'chapters.missions.npcs.dialogs.replies',
+        'chapters.missions.monsters',
+        'chapters.missions.actions',
+        'chapters.missions.actions.actionType',
+        'chapters.missions.actions.actionType.actionTypeSkills',
+        'chapters.missions.actions.outcomes',
+        'chapters.missions.actions.outcomes.dialogs',
+        'chapters.missions.actions.outcomes.dialogs.replies',
+        'chapters.missions.actions.triggers',
+    ];
+
+    /**
+     * Relations needed in addition to {@see STORY_RELATIONS} to render the
+     * print view without lazy loading.
+     */
+    private const PRINT_EXTRA_RELATIONS = [
+        'storyClasses.class',
+        'storyTags.tag',
+        'chapters.missions.decors.traps.damageType',
+        'chapters.missions.decors.passages.decorTo',
+        'chapters.missions.npcs.language',
+        'chapters.missions.npcs.firstDialog',
+        'chapters.missions.npcs.firstDialog.replies',
+        'chapters.missions.monsters.creature',
+        'chapters.missions.actions.actionType.skills',
+        'chapters.missions.actions.outcomes.item',
+        'chapters.missions.actions.outcomes.nextMission',
+        'chapters.missions.actions.triggers.nextAction',
+        'chapters.missions.actions.passage',
+        'chapters.missions.actions.decor',
+        'chapters.missions.actions.npc',
+        'chapters.missions.actions.reply',
+        'chapters.missions.actions.trap',
+        'chapters.missions.actions.requiredItem',
+    ];
+
+    /**
      * @inheritDoc
      */
     public function behaviors()
@@ -225,16 +276,7 @@ class StoryController extends Controller
         $chapters = Chapter::find()
                 ->where(['story_id' => $story->id])
                 ->orderBy('chapter_number')
-                ->with([
-                    'missions',
-                    'missions.decors',
-                    'missions.decors.traps',
-                    'missions.decors.actions',
-                    'missions.decors.passages',
-                    'missions.npcs',
-                    'missions.outcomes',
-                    'missions.monsters',
-                ])
+                ->with(array_merge(self::STORY_RELATIONS, self::PRINT_EXTRA_RELATIONS))
                 ->all();
 
         return $this->render('print', [
@@ -254,27 +296,7 @@ class StoryController extends Controller
     {
         $data = Story::find()
                 ->where(['id' => $id])
-                ->with([
-                    'storyClasses',
-                    'storyTags',
-                    'chapters',
-                    'chapters.missions',
-                    'chapters.missions.decors',
-                    'chapters.missions.decors.traps',
-                    'chapters.missions.decors.passages',
-                    'chapters.missions.npcs',
-                    'chapters.missions.npcs.npcType',
-                    'chapters.missions.npcs.dialogs',
-                    'chapters.missions.npcs.dialogs.replies',
-                    'chapters.missions.monsters',
-                    'chapters.missions.actions',
-                    'chapters.missions.actions.actionType',
-                    'chapters.missions.actions.actionType.actionTypeSkills',
-                    'chapters.missions.actions.outcomes',
-                    'chapters.missions.actions.outcomes.dialogs',
-                    'chapters.missions.actions.outcomes.dialogs.replies',
-                    'chapters.missions.actions.triggers',
-                ])
+                ->with(self::STORY_RELATIONS)
                 ->asArray()
                 ->one();
 
