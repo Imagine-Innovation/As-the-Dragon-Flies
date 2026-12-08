@@ -99,8 +99,24 @@ $opennessLabels = [
     html {
         scroll-behavior: smooth;
     }
+    @media print {
+        #story-toc {
+            display: block !important;
+            position: static;
+            width: auto;
+            max-height: none;
+            overflow: visible;
+            font-size: 10pt;
+        }
+        #story-toc .nav-link,
+        #story-toc .nav-link.active {
+            color: black;
+            border-left-color: transparent;
+        }
+    }
 </style>
-<nav id="story-toc" class="story-toc no-print d-none d-xl-block" aria-label="<?= Yii::t('app', 'Table of contents') ?>">
+<nav id="story-toc" class="story-toc d-none d-xl-block d-print-block" aria-label="<?= Yii::t('app', 'Table of contents') ?>">
+    <div class="fw-bold mb-1 d-none d-print-block"><?= Yii::t('app', 'Table of contents') ?></div>
     <ul class="nav nav-pills flex-column">
         <?php foreach ($chapters as $chapter): ?>
             <li class="nav-item">
@@ -131,8 +147,24 @@ $opennessLabels = [
 </nav>
 <?php
 $js = <<<'JS'
-if (window.bootstrap && document.getElementById('story-toc')) {
-    new bootstrap.ScrollSpy(document.body, {target: '#story-toc', rootMargin: '0px 0px -40%', smoothScroll: true});
+const toc = document.getElementById('story-toc');
+if (toc) {
+    if (window.bootstrap) {
+        new bootstrap.ScrollSpy(document.body, {target: '#story-toc', rootMargin: '0px 0px -40%'});
+    }
+    toc.querySelectorAll('a[href^="#"]').forEach((link) => {
+        link.addEventListener('click', (event) => {
+            const target = document.querySelector(link.hash);
+            if (!target) {
+                return;
+            }
+            event.preventDefault();
+            const scroller = document.scrollingElement || document.documentElement;
+            const top = target.getBoundingClientRect().top + scroller.scrollTop - 72;
+            scroller.scrollTo({top: Math.max(top, 0), behavior: 'smooth'});
+            history.replaceState(null, '', link.hash);
+        });
+    });
 }
 JS;
 $this->registerJs($js);
