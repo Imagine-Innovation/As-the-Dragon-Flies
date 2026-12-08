@@ -4,6 +4,7 @@ use common\components\AppStatus;
 use common\helpers\WebResourcesHelper;
 use common\widgets\MarkDown;
 use yii\helpers\Html;
+use yii\helpers\Json;
 use yii\helpers\Url;
 
 /** @var yii\web\View $this */
@@ -179,7 +180,9 @@ $this->registerJs($js);
 
     <?php foreach ($chapters as $chapter): ?>
         <section class="chapter mb-5" id="chapter-<?= $chapter->id ?>">
-            <h2><?= Yii::t('app', 'Chapter') ?> <?= $chapter->chapter_number ?> - <?= Html::encode($chapter->name) ?></h2>
+            <h2><?= Yii::t('app', 'Chapter') ?> <?= $chapter->chapter_number ?> - <?= Html::encode($chapter->name) ?>
+                <a class="no-print fs-5 align-middle ms-2" href="<?= Url::to(['chapter/update', 'id' => $chapter->id]) ?>" title="<?= Yii::t('app', 'Edit') ?>"><i class="bi bi-pencil"></i></a>
+            </h2>
             <?php if ($chapter->image): ?>
                 <div class="mb-2">
                     <img src="<?= $storyRoot ?>/img/<?= $chapter->image ?>" class="img-fluid object-fit-cover rounded" alt="<?= $chapter->name ?>" style="max-height:150px;">
@@ -189,7 +192,9 @@ $this->registerJs($js);
 
             <?php foreach ($chapter->missions as $mission): ?>
                 <article class="mission mb-4" id="mission-<?= $mission->id ?>">
-                    <h3><?= Yii::t('app', 'Mission') ?>: <?= Html::encode($mission->name) ?></h3>
+                    <h3><?= Yii::t('app', 'Mission') ?>: <?= Html::encode($mission->name) ?>
+                        <a class="no-print fs-6 align-middle ms-2" href="<?= Url::to(['mission/update', 'id' => $mission->id]) ?>" title="<?= Yii::t('app', 'Edit') ?>"><i class="bi bi-pencil"></i></a>
+                    </h3>
                     <?php if ($mission->image): ?>
                         <div class="mb-2">
                             <img src="<?= $storyRoot ?>/img/<?= $mission->image ?>" class="img-fluid object-fit-cover rounded" alt="<?= $mission->name ?>" style="max-height:150px;">
@@ -311,7 +316,9 @@ $this->registerJs($js);
                         <?php foreach ($mission->actions as $action): ?>
                             <hr />
                             <div class="mb-3 action-block" id="action-<?= $action->id ?>">
-                                <h5><?= Html::encode($action->name) ?></h5>
+                                <h5><?= Html::encode($action->name) ?>
+                                    <a class="no-print fs-6 align-middle ms-2" href="<?= Url::to(['mission/edit-detail', 'jsonParams' => Json::encode(['id' => $action->id]), 'type' => 'Action']) ?>" title="<?= Yii::t('app', 'Edit') ?>"><i class="bi bi-pencil"></i></a>
+                                </h5>
                                 <?= MarkDown::widget(['content' => $action->description ?? 'Unknown']) ?>
                                 <ul class="list-unstyled">
                                     <li><span class="fw-bold"><?= Yii::t('app', 'Action Type') ?>:</span>
