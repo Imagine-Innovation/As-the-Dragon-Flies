@@ -31,10 +31,14 @@ use yii\helpers\Html;
                 <p><span class="fw-bold"><?= Yii::t('app', 'Next mission') ?></span>: <?= Html::encode($outcome->nextMission->name ?? '') ?></p>
             <?php endif; ?>
             <?php if ($outcome->dialogs): ?>
+                <?php $outcomeDialogs = []; ?>
+                <?php foreach ($outcome->dialogs as $outcomeDialog): ?>
+                    <?php $outcomeDialogs[$outcomeDialog->id] = $outcomeDialog; ?>
+                <?php endforeach; ?>
                 <?php foreach ($outcome->dialogs as $dialog): ?>
                     <h6><?= Yii::t('app', 'Dialog') ?></h6>
                     <div class="dialog-tree">
-                        <?= $this->renderFile('@app/views/mission/snippets/dialog-tree.php', ['dialog' => $dialog]) ?>
+                        <?= $this->renderFile('@app/views/story/snippets/print-dialog-tree.php', ['dialog' => $dialog, 'dialogIndex' => $outcomeDialogs]) ?>
                     </div>
                 <?php endforeach; ?>
             <?php endif; ?>

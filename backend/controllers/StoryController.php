@@ -51,28 +51,33 @@ class StoryController extends Controller
     ];
 
     /**
-     * Relations needed in addition to {@see STORY_RELATIONS} to render the
-     * print view without lazy loading.
+     * Story-rooted relations needed to render the print view header without
+     * lazy loading.
      */
-    private const PRINT_EXTRA_RELATIONS = [
+    private const PRINT_STORY_RELATIONS = [
         'storyClasses.class',
         'storyTags.tag',
-        'chapters.missions.decors.traps.damageType',
-        'chapters.missions.decors.passages.decorTo',
-        'chapters.missions.npcs.language',
-        'chapters.missions.npcs.firstDialog',
-        'chapters.missions.npcs.firstDialog.replies',
-        'chapters.missions.monsters.creature',
-        'chapters.missions.actions.actionType.skills',
-        'chapters.missions.actions.outcomes.item',
-        'chapters.missions.actions.outcomes.nextMission',
-        'chapters.missions.actions.triggers.nextAction',
-        'chapters.missions.actions.passage',
-        'chapters.missions.actions.decor',
-        'chapters.missions.actions.npc',
-        'chapters.missions.actions.reply',
-        'chapters.missions.actions.trap',
-        'chapters.missions.actions.requiredItem',
+    ];
+
+    /**
+     * Chapter-rooted relations needed in addition to {@see STORY_RELATIONS} to
+     * render the print view without lazy loading.
+     */
+    private const PRINT_CHAPTER_RELATIONS = [
+        'missions.decors.traps.damageType',
+        'missions.decors.passages.decorTo',
+        'missions.npcs.language',
+        'missions.monsters.creature',
+        'missions.actions.actionType.skills',
+        'missions.actions.outcomes.item',
+        'missions.actions.outcomes.nextMission',
+        'missions.actions.triggers.nextAction',
+        'missions.actions.passage',
+        'missions.actions.decor',
+        'missions.actions.npc',
+        'missions.actions.reply',
+        'missions.actions.trap',
+        'missions.actions.requiredItem',
     ];
 
     /**
@@ -272,17 +277,41 @@ class StoryController extends Controller
      */
     public function actionPrint(int $id): string
     {
-        $story = $this->findModel($id);
+        $story = Story::find()
+                ->where(['id' => $id])
+                ->with(self::PRINT_STORY_RELATIONS)
+                ->one();
+
+        if ($story === null) {
+            throw new NotFoundHttpException('The story your are looking for does not exist.');
+        }
+
         $chapters = Chapter::find()
                 ->where(['story_id' => $story->id])
                 ->orderBy('chapter_number')
-                ->with(array_merge(self::STORY_RELATIONS, self::PRINT_EXTRA_RELATIONS))
+                ->with(self::chapterRelations())
                 ->all();
 
         return $this->render('print', [
                     'story' => $story,
                     'chapters' => $chapters,
         ]);
+    }
+
+    /**
+     * Chapter-rooted relation paths for the print view, derived from
+     * {@see STORY_RELATIONS} with the story-level relations removed.
+     *
+     * @return string[]
+     */
+    private static function chapterRelations(): array
+    {
+        $chapterRelations = array_map(
+                static fn (string $relation): string => substr($relation, strlen('chapters.')),
+                array_filter(self::STORY_RELATIONS, static fn (string $relation): bool => str_starts_with($relation, 'chapters.'))
+        );
+
+        return array_merge($chapterRelations, self::PRINT_CHAPTER_RELATIONS);
     }
 
     /**

@@ -108,7 +108,7 @@ $opennessLabels = [
                                                 <?= Yii::t('app', 'Damage') ?>: <?= $trap->damage ?> <?= Html::encode($trap->damageType->name ?? Yii::t('app', 'Unknown')) ?>
                                                 <?= Yii::t('app', 'Found Chance') ?>: <?= $trap->found ?>%
                                                 <?= Yii::t('app', 'Team Trap') ?>:
-                                                <?= $trap->is_team_trap ? 'Yes' : 'No' ?>
+                                                <?= $trap->is_team_trap ? Yii::t('app', 'Yes') : Yii::t('app', 'No') ?>
                                             </li>
                                             <li>
                                                 <?php if ($trap->description): ?>
@@ -154,17 +154,21 @@ $opennessLabels = [
                                 <?php endif; ?>
                                 <?= MarkDown::widget(['content' => $npc->description ?? 'Unknown']) ?>
                                 <ul>
-                                    <li><span class="fw-bold">Type:</span> <?= Html::encode($npc->npcType->name ?? 'Commoner') ?>
+                                    <li><span class="fw-bold"><?= Yii::t('app', 'Type') ?>:</span> <?= Html::encode($npc->npcType->name ?? Yii::t('app', 'Commoner')) ?>
                                         <?php if (!empty($npc->npcType->description)): ?>
                                             <div class="ms-3 small"><?= MarkDown::widget(['content' => $npc->npcType->description ?? 'Unknown']) ?></div>
                                         <?php endif; ?>
                                     </li>
-                                    <li><span class="fw-bold">Language:</span> <?= Html::encode($npc->language->name ?? 'Common') ?></li>
+                                    <li><span class="fw-bold"><?= Yii::t('app', 'Language') ?>:</span> <?= Html::encode($npc->language->name ?? Yii::t('app', 'Common')) ?></li>
                                 </ul>
-                                <?php if ($npc->firstDialog): ?>
+                                <?php $npcDialogs = []; ?>
+                                <?php foreach ($npc->dialogs as $npcDialog): ?>
+                                    <?php $npcDialogs[$npcDialog->id] = $npcDialog; ?>
+                                <?php endforeach; ?>
+                                <?php if (isset($npcDialogs[$npc->first_dialog_id])): ?>
                                     <h6><?= Yii::t('app', 'Dialog') ?></h6>
                                     <div class="dialog-tree">
-                                        <?= $this->renderFile('@app/views/mission/snippets/dialog-tree.php', ['dialog' => $npc->firstDialog]) ?>
+                                        <?= $this->renderFile('@app/views/story/snippets/print-dialog-tree.php', ['dialog' => $npcDialogs[$npc->first_dialog_id], 'dialogIndex' => $npcDialogs]) ?>
                                     </div>
                                 <?php endif; ?>
                             </div>
@@ -186,7 +190,7 @@ $opennessLabels = [
                                     <?= Yii::t('app', 'Identified Chance') ?>: <?= $monster->identified ?>%
                                 </p>
                                 <?php $creature = $monster->creature; ?>
-                                <p><span class="fw-bold">Creature:</span> <?= Html::encode($creature->name) ?> (CR <?= $creature->cr ?>)</p>
+                                <p><span class="fw-bold"><?= Yii::t('app', 'Creature') ?>:</span> <?= Html::encode($creature->name) ?> (CR <?= $creature->cr ?>)</p>
                             </div>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -208,17 +212,17 @@ $opennessLabels = [
                                     </li>
                                     <li><span class="fw-bold"><?= Yii::t('app', 'DC') ?>:</span> <?= $action->dc ?>
                                         <?php if ($action->partial_dc): ?> (<?= Yii::t('app', 'Partial DC') ?>: <?= $action->partial_dc ?>)<?php endif; ?></li>
-                                    <li><span class="fw-bold">Free action:</span> <?= $action->is_free ? 'Yes' : 'No' ?></li>
+                                    <li><span class="fw-bold"><?= Yii::t('app', 'Free action') ?>:</span> <?= $action->is_free ? Yii::t('app', 'Yes') : Yii::t('app', 'No') ?></li>
                                     <?php
                                     // Show related elements
                                     if ($action->passage_id) {
-                                        echo '<li>Passage: ' . Html::encode($action->passage->name ?? Yii::t('app', 'Unknown')) . '</li>';
+                                        echo '<li>' . Yii::t('app', 'Passage') . ': ' . Html::encode($action->passage->name ?? Yii::t('app', 'Unknown')) . '</li>';
                                     }
                                     if ($action->decor_id) {
-                                        echo '<li>Decor: ' . Html::encode($action->decor->name ?? Yii::t('app', 'Unknown')) . '</li>';
+                                        echo '<li>' . Yii::t('app', 'Decor') . ': ' . Html::encode($action->decor->name ?? Yii::t('app', 'Unknown')) . '</li>';
                                     }
                                     if ($action->npc_id) {
-                                        echo '<li>NPC: ' . Html::encode($action->npc->name ?? Yii::t('app', 'Unknown')) . '</li>';
+                                        echo '<li>' . Yii::t('app', 'NPC') . ': ' . Html::encode($action->npc->name ?? Yii::t('app', 'Unknown')) . '</li>';
                                         if ($action->npc?->first_dialog_id) {
                                             echo '<h6>' . Yii::t('app', 'Dialog') . '</h6><div class="dialog-tree">';
                                             echo $this->renderFile('@app/views/mission/snippets/dialog-tree.php', ['dialog' => $action->npc->firstDialog]);
@@ -226,10 +230,10 @@ $opennessLabels = [
                                         }
                                     }
                                     if ($action->reply_id) {
-                                        echo '<li>First reply: ' . Html::encode($action->reply->text ?? Yii::t('app', 'Unknown')) . '</li>';
+                                        echo '<li>' . Yii::t('app', 'First reply') . ': ' . Html::encode($action->reply->text ?? Yii::t('app', 'Unknown')) . '</li>';
                                     }
                                     if ($action->trap_id) {
-                                        echo '<li>Trap: ' . Html::encode($action->trap->name ?? Yii::t('app', 'Unknown')) . '</li>';
+                                        echo '<li>' . Yii::t('app', 'Trap') . ': ' . Html::encode($action->trap->name ?? Yii::t('app', 'Unknown')) . '</li>';
                                     }
                                     if ($action->required_item_id) {
                                         echo '<li>' . Yii::t('app', 'Required Item') . ': ' . Html::encode($action->requiredItem->name ?? Yii::t('app', 'Unknown')) . '</li>';
