@@ -147,4 +147,5 @@ return [
     'Commoner' => 'Commoner',
     'Common' => 'Common',
     'N/A' => 'N/A',
+    'Table of contents' => 'Table of contents',
 ];

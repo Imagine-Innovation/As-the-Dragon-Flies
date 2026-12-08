@@ -58,7 +58,85 @@ $opennessLabels = [
             break-before: page;
         }
     }
+
+    /* Scrollspy table of contents */
+    @media (min-width: 1200px) {
+        .story-toc {
+            position: fixed;
+            top: 4.5rem;
+            right: 1rem;
+            bottom: 1rem;
+            width: 17rem;
+            overflow-y: auto;
+            font-size: 0.8rem;
+            z-index: 1020;
+        }
+        .story-view.container-fluid {
+            padding-right: 18rem;
+        }
+    }
+    .story-toc .nav-link {
+        display: block;
+        padding: 0.15rem 0.5rem;
+        color: var(--bs-secondary-color);
+        border-left: 2px solid transparent;
+        border-radius: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .story-toc .nav-link:hover {
+        color: var(--bs-body-color);
+    }
+    .story-toc .nav-link.active {
+        color: var(--bs-primary);
+        background-color: transparent;
+        border-left-color: var(--bs-primary);
+    }
+    .chapter, .mission, .action-block {
+        scroll-margin-top: 4.5rem;
+    }
+    html {
+        scroll-behavior: smooth;
+    }
 </style>
+<nav id="story-toc" class="story-toc no-print d-none d-xl-block" aria-label="<?= Yii::t('app', 'Table of contents') ?>">
+    <ul class="nav nav-pills flex-column">
+        <?php foreach ($chapters as $chapter): ?>
+            <li class="nav-item">
+                <a class="nav-link" href="#chapter-<?= $chapter->id ?>">
+                    <?= Yii::t('app', 'Chapter') ?> <?= $chapter->chapter_number ?> - <?= Html::encode($chapter->name) ?>
+                </a>
+                <?php if ($chapter->missions): ?>
+                    <ul class="nav flex-column ms-3">
+                        <?php foreach ($chapter->missions as $mission): ?>
+                            <li class="nav-item">
+                                <a class="nav-link" href="#mission-<?= $mission->id ?>"><?= Html::encode($mission->name) ?></a>
+                                <?php if ($mission->actions): ?>
+                                    <ul class="nav flex-column ms-3">
+                                        <?php foreach ($mission->actions as $action): ?>
+                                            <li class="nav-item">
+                                                <a class="nav-link" href="#action-<?= $action->id ?>"><?= Html::encode($action->name) ?></a>
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</nav>
+<?php
+$js = <<<'JS'
+if (window.bootstrap && document.getElementById('story-toc')) {
+    new bootstrap.ScrollSpy(document.body, {target: '#story-toc', rootMargin: '0px 0px -40%', smoothScroll: true});
+}
+JS;
+$this->registerJs($js);
+?>
 <div class="story-view container-fluid py-4">
     <?=
     $this->renderFile('@app/views/story/snippets/print-story.php', [
@@ -68,7 +146,7 @@ $opennessLabels = [
     ?>
 
     <?php foreach ($chapters as $chapter): ?>
-        <section class="chapter mb-5">
+        <section class="chapter mb-5" id="chapter-<?= $chapter->id ?>">
             <h2><?= Yii::t('app', 'Chapter') ?> <?= $chapter->chapter_number ?> - <?= Html::encode($chapter->name) ?></h2>
             <?php if ($chapter->image): ?>
                 <div class="mb-2">
@@ -78,7 +156,7 @@ $opennessLabels = [
             <?= MarkDown::widget(['content' => $chapter->description ?? 'Unknown']) ?>
 
             <?php foreach ($chapter->missions as $mission): ?>
-                <article class="mission mb-4">
+                <article class="mission mb-4" id="mission-<?= $mission->id ?>">
                     <h3><?= Yii::t('app', 'Mission') ?>: <?= Html::encode($mission->name) ?></h3>
                     <?php if ($mission->image): ?>
                         <div class="mb-2">
@@ -200,7 +278,7 @@ $opennessLabels = [
                         <h4><?= Yii::t('app', 'Actions') ?></h4>
                         <?php foreach ($mission->actions as $action): ?>
                             <hr />
-                            <div class="mb-3">
+                            <div class="mb-3 action-block" id="action-<?= $action->id ?>">
                                 <h5><?= Html::encode($action->name) ?></h5>
                                 <?= MarkDown::widget(['content' => $action->description ?? 'Unknown']) ?>
                                 <ul class="list-unstyled">

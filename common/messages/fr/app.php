@@ -144,4 +144,5 @@ return [
     'Commoner' => 'Roturier',
     'Common' => 'Commun',
     'N/A' => 'S.O.',
+    'Table of contents' => 'Table des matières',
 ];
