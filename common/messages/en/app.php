@@ -4,7 +4,7 @@ return [
     'View all messages' => 'View all messages',
     'Notifications' => 'Notifications',
     'logout' => 'logout',
-    'Profile' => '{username}\'s profile',
+    'Profile' => '{username}’s profile',
     'Username' => 'User name',
     'Language' => 'Language',
     'Save' => 'Save',
@@ -62,7 +62,7 @@ return [
     'The adventure is now finished' => 'The adventure is now finished',
     'The adventure is aborted' => 'The adventure is aborted',
     'Waiting to start' => 'Waiting to start',
-    'You\'re missing an item' => 'You\'re missing an item',
+    'You\'re missing an item' => 'You’re missing an item',
     //
     //  Default value when empty or null string
     'Player' => 'The player',
