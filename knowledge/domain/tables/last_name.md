@@ -5,7 +5,7 @@ description: "List of Last names for a given ethnic group. Model common\\models\
 tags: [domain, table, rules]
 status: draft
 generated: { by: microsoft-copilot/cowork, at: 2026-12-10T08:30:00+01:00 }
-# verified: { by: human:CHANGEME, at: YYYY-MM-DDTHH:MM:SSZ }
+# verified: { by: François Gros, at: 2026-12-10T16:30:00+01:00 }
 # stale_after: YYYY-MM-DDT00:00:00Z
 sources:
   - id: c1

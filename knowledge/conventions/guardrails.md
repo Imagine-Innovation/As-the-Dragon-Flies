@@ -5,7 +5,7 @@ description: "Actions agents must not take without explicit user approval: pushe
 tags: [conventions, agents, guardrails]
 status: stable
 generated: { by: microsoft-copilot/cowork, at: 2026-12-10T08:30:00+01:00 }
-# verified: { by: human:CHANGEME, at: YYYY-MM-DDTHH:MM:SSZ }
+# verified: { by: François Gros, at: 2026-12-10T16:30:00+01:00 }
 # stale_after: YYYY-MM-DDT00:00:00Z
 ---
 
