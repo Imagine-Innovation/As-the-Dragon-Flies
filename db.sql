@@ -831,6 +831,7 @@ INSERT INTO `access_right` VALUES
 (1601,'app-frontend','wizard','view',0,0,1,0,0),
 (10000,'app-backend','kpi','update',1,1,0,0,0),
 (10010,'app-backend','db-monitor','index',1,0,0,0,0),
+(10012,'app-backend','site','reset-db',1,0,0,0,0),
 (10020,'app-backend','access-right','create',1,0,0,0,0),
 (10021,'app-backend','access-right','delete',1,0,0,0,0),
 (10022,'app-backend','access-right','index',1,0,0,0,0),

@@ -2,10 +2,12 @@
 
 namespace backend\controllers;
 
+use backend\components\DbRestoreManager;
 use common\components\AccessRightsManager;
 use common\helpers\Utilities;
 use common\models\LoginForm;
 use common\models\Quest;
+use Throwable;
 use Yii;
 use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
@@ -42,6 +44,7 @@ class SiteController extends Controller
                             'action-type',
                             'ajax-toast',
                             'ajax-active-quests',
+                            'reset-db',
                         ],
                         'allow' => true,
                         'matchCallback' => function ($rule, $action) {
@@ -55,6 +58,7 @@ class SiteController extends Controller
                 'class' => VerbFilter::class,
                 'actions' => [
                     'logout' => ['post'],
+                    'reset-db' => ['post'],
                     'layout' => 'blank',
                 ],
             ],
@@ -104,6 +108,25 @@ class SiteController extends Controller
                     'activeQuests' => Quest::getActiveQuests(),
                     'topPlayers' => PlayerController::getTop10Players(),
         ]);
+    }
+
+    /**
+     * Drops and recreates the current database, then imports the `db.sql`
+     * dump file stored at the project root.
+     *
+     * @return Response
+     */
+    public function actionResetDb(): Response
+    {
+        try {
+            $count = (new DbRestoreManager())->restoreFromDump();
+            Yii::$app->session->setFlash('success', "Database restored from db.sql ({$count} statements executed).");
+        } catch (Throwable $exception) {
+            Yii::error('Database restore failed: ' . $exception->getMessage());
+            Yii::$app->session->setFlash('error', 'Database restore failed: ' . $exception->getMessage());
+        }
+
+        return $this->redirect(['index']);
     }
 
     /**
