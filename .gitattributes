@@ -1,0 +1,10 @@
+# Project memory (OKF)
+# Same line endings whether a file is edited on Windows or by a Linux cloud agent,
+# so diffs only show real changes.
+AGENTS.md        text eol=lf
+README.md        text eol=lf
+knowledge/**     text eol=lf
+
+# Parallel agent branches all append lines to the log:
+# keep both sides when Git merges or rebases instead of raising a conflict.
+knowledge/log.md merge=union
