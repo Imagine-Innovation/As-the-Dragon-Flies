@@ -166,38 +166,37 @@ class MySQLDriver implements DriverInterface
 
     /**
      *
-     * @return int
+     * @return int Server uptime in seconds
      */
-    private function getStartTimeInPicoSeconds(): int
+    private function getServerUptimeSeconds(): int
     {
         $db = Yii::$app->db;
-        $sqlStatement = "SELECT UNIX_TIMESTAMP(NOW()) - variable_value AS start_ts "
+        $sqlStatement = "SELECT variable_value AS uptime "
                 . "FROM information_schema.global_status "
                 . "WHERE variable_name = 'Uptime'";
 
         $dbServer = $db->createCommand($sqlStatement)->queryOne();
 
-        $startTimeInSeconds = isset($dbServer['start_ts']) ? (int) $dbServer['start_ts'] : (time() - 3600);
-        return (int) floor($startTimeInSeconds * self::SECONDS_TO_PICO);
+        return isset($dbServer['uptime']) ? (int) $dbServer['uptime'] : 0;
     }
 
     /**
      *
-     * @param int $dbStartTime Databae engine start time in pico seconds
+     * @param int $serverUptimeSeconds Database engine uptime in seconds
      * @param int $observationWindow Observation window in seconds. Default = 1 hour
      * @return array<int, array<string,mixed>>
      */
-    private function getStatementHistory(int $dbStartTime, int $observationWindow = 3600): array
+    private function getStatementHistory(int $serverUptimeSeconds, int $observationWindow = 3600): array
     {
         $db = Yii::$app->db;
         $schema = $db->getSchema();
         Yii::debug(print_r($schema, true));
         $schemaName = $db->getSchema()->defaultSchema ?? 'dnd';
-        $oneHourAgo = (time() - $observationWindow) * self::MILLI_SECONDS_TO_PICO; // 1 hour from now in pico seconds
-        // Ensures that the timer's start value is not negative if the database engine was started less than an hour ago
-        $timerStartFrom = max($oneHourAgo - $dbStartTime, 0);
+        // TIMER_START is in picoseconds since the server started: only consider statements
+        // started within the observation window (0 if the engine started within that window).
+        $timerStartFrom = max($serverUptimeSeconds - $observationWindow, 0) * self::SECONDS_TO_PICO;
 
-        Yii::debug("getStatementHistory - oneHourAgo=$oneHourAgo, dbStartTime=$dbStartTime, schemaName=$schemaName, timerStartFrom=$timerStartFrom");
+        Yii::debug("getStatementHistory - serverUptimeSeconds=$serverUptimeSeconds, schemaName=$schemaName, timerStartFrom=$timerStartFrom");
 
         $sqlStatement = "SELECT "
                 . "AVG(TIMER_WAIT)/" . self::MILLI_SECONDS_TO_PICO . "  AS avg_runtime_ms, "
@@ -226,8 +225,8 @@ class MySQLDriver implements DriverInterface
             $this->initPerformanceSchema();
         }
 
-        $dbStartTime = $this->getStartTimeInPicoSeconds();
-        $statementHistory = $this->getStatementHistory($dbStartTime, 3600);
+        $serverUptimeSeconds = $this->getServerUptimeSeconds();
+        $statementHistory = $this->getStatementHistory($serverUptimeSeconds, 3600);
 
         $dbMonitor = [];
         foreach ($statementHistory as $statement) {
@@ -240,7 +239,7 @@ class MySQLDriver implements DriverInterface
                     'hash' => $hash,
                     'avg_runtime_ms' => $statement['avg_runtime_ms'],
                     'calls_last_hour' => $statement['count'],
-                    'last_seen' => (is_numeric($lastStart) ? (int) $lastStart : 0) + $dbStartTime,
+                    'last_seen' => is_numeric($lastStart) ? (int) $lastStart : 0,
                 ];
             }
         }
@@ -321,7 +320,7 @@ class MySQLDriver implements DriverInterface
             WHERE NAME IN (
                 'events_statements_current', 'events_statements_history',
                 'events_statements_history_long', 'statements_digest',
-                'events_statements_summary_by_digest'
+                'events_statements_summary_by_digest',
                 'events_waits_current', 'events_waits_history', 'events_waits_history_long',
                 'events_stages_current', 'events_stages_history', 'events_stages_history_long'
             )";
