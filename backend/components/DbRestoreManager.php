@@ -23,8 +23,10 @@ class DbRestoreManager extends Component
     public const DEFAULT_COLLATION = 'utf8mb4_unicode_ci';
     public const DUMP_ALIAS = '@app/../db.sql';
     public const LOG_FILE_ALIAS = '@runtime/db-restore.log';
+    public const LOCK_NAME = 'db_restore';
     private const BACKUP_SUFFIX_FORMAT = '_backup_';
     private const DATABASE_NAME_MAX_LENGTH = 64;
+    private const DATABASE_NAME_PATTERN = '/^[A-Za-z0-9_]+$/';
 
     /**
      * Creates a shadow backup database holding a full copy of every base
@@ -56,13 +58,40 @@ class DbRestoreManager extends Component
     }
 
     /**
+     * Acquires the restore mutex, so two concurrent resets cannot interleave
+     * their statements. The lock is held by the database session until
+     * released (or the connection closes).
+     *
+     * @return bool true when the lock was acquired, false when a restore is already running
+     */
+    public function acquireLock(): bool
+    {
+        $result = $this->connection()
+            ->createCommand("SELECT GET_LOCK('" . self::LOCK_NAME . "', 0)")
+            ->queryScalar();
+
+        return $result === 1 || $result === '1';
+    }
+
+    /**
+     * Releases the restore mutex acquired by [[acquireLock()]].
+     */
+    public function releaseLock(): void
+    {
+        $this->connection()
+            ->createCommand("SELECT RELEASE_LOCK('" . self::LOCK_NAME . "')")
+            ->queryScalar();
+    }
+
+    /**
      * Drops and recreates the current database, then executes every statement
      * of the given dump file. The schema cache is flushed afterwards so the
      * application immediately sees the restored structure.
      *
      * @param string|null $dumpPath absolute path to the dump file, defaults to `db.sql` at the project root
      * @return int number of statements executed
-     * @throws RuntimeException when the dump file cannot be read or a statement fails
+     * @throws RuntimeException when the dump file cannot be read, holds no
+     * executable statement, or a statement fails
      */
     public function restoreFromDump(?string $dumpPath = null): int
     {
@@ -72,15 +101,43 @@ class DbRestoreManager extends Component
             throw new RuntimeException("Unable to read SQL dump file: {$path}");
         }
 
+        $statements = SqlDumpHelper::split($dump);
+        if ($statements === []) {
+            throw new RuntimeException("The SQL dump file contains no executable statements: {$path}");
+        }
+
         $db = $this->connection();
         $database = $this->getCurrentDatabase($db);
 
-        $this->dropDatabase($database);
-        $this->createDatabase($database);
-        $db->createCommand("USE {$this->quote($database)}")->execute();
+        try {
+            $this->dropDatabase($database);
+            $this->createDatabase($database);
+            $db->createCommand("USE {$this->quote($database)}")->execute();
+            $count = $this->executeStatements($db, $statements);
+        } catch (Throwable $exception) {
+            $db->close();
+            throw $exception;
+        }
 
+        $this->appendLog(['phase' => 'import', 'database' => $database, 'dump' => $path, 'statements' => $count]);
+
+        $db->getSchema()->refresh();
+        $db->close();
+
+        return $count;
+    }
+
+    /**
+     * @param Connection $db the database connection
+     * @param list<string> $statements statements to execute, in file order
+     * @return int number of statements executed
+     * @throws RuntimeException when a statement fails
+     */
+    private function executeStatements(Connection $db, array $statements): int
+    {
         $count = 0;
-        foreach (SqlDumpHelper::split($dump) as $index => $statement) {
+
+        foreach ($statements as $index => $statement) {
             try {
                 $db->createCommand($statement)->execute();
             } catch (Throwable $exception) {
@@ -92,11 +149,6 @@ class DbRestoreManager extends Component
             }
             $count++;
         }
-
-        $this->appendLog(['phase' => 'import', 'database' => $database, 'dump' => $path, 'statements' => $count]);
-
-        $db->getSchema()->refresh();
-        $db->close();
 
         return $count;
     }
@@ -326,15 +378,18 @@ class DbRestoreManager extends Component
     /**
      * @param Connection $db the database connection
      * @return string the current database name
-     * @throws RuntimeException when the connection has no current database
+     * @throws RuntimeException when the connection has no current database,
+     * or its name is not a plain identifier
      */
     private function getCurrentDatabase(Connection $db): string
     {
         $result = $db->createCommand('SELECT DATABASE()')->queryScalar();
         $database = is_string($result) ? $result : '';
 
-        if ($database === '') {
-            throw new RuntimeException('Unable to determine the current database name.');
+        if ($database === ''
+            || preg_match(self::DATABASE_NAME_PATTERN, $database) !== 1
+        ) {
+            throw new RuntimeException("Invalid current database name: {$database}");
         }
 
         return $database;

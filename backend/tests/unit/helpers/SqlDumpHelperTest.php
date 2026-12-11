@@ -57,6 +57,17 @@ class SqlDumpHelperTest extends \Codeception\Test\Unit
     }
 
     /**
+     * Ensures a doubled backtick inside an identifier does not end the identifier.
+     */
+    public function testDoubledBacktickInsideIdentifier(): void
+    {
+        $statements = SqlDumpHelper::split('SELECT * FROM `we``ird;name`; SELECT 2;');
+
+        $this->assertCount(2, $statements);
+        $this->assertStringContainsString('we``ird;name', $statements[0]);
+    }
+
+    /**
      * Ensures statements holding only comments or whitespace are not emitted.
      */
     public function testCommentOnlyStatementsAreDropped(): void
@@ -80,6 +91,7 @@ class SqlDumpHelperTest extends \Codeception\Test\Unit
 
         $this->assertCount(2, $statements);
         $this->assertStringContainsString('SET NAMES utf8mb4', trim($statements[0]));
+        $this->assertStringContainsString('enable the sandbox mode', trim($statements[1]));
     }
 
     /**

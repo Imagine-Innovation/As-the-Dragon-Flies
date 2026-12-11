@@ -128,6 +128,11 @@ class SiteController extends Controller
         @set_time_limit(600);
 
         $manager = new DbRestoreManager();
+        if (!$manager->acquireLock()) {
+            Yii::$app->session->setFlash('error', 'A database restore is already in progress.');
+            return $this->goHome();
+        }
+
         $backupDatabase = null;
         $phase = 'backup';
 
@@ -164,6 +169,8 @@ class SiteController extends Controller
                 . $rollbackError);
 
             return $this->goHome();
+        } finally {
+            $manager->releaseLock();
         }
     }
 

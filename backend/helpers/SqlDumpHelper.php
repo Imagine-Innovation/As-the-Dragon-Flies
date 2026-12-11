@@ -276,7 +276,7 @@ final class SqlDumpHelper
             }
 
             if ($sql[$i] === $quote) {
-                if ($escaped && self::isDoubledQuote($sql, $i, $length, $quote)) {
+                if (self::isDoubledQuote($sql, $i, $length, $quote)) {
                     $i += 2;
                     continue;
                 }
@@ -304,7 +304,8 @@ final class SqlDumpHelper
     }
 
     /**
-     * Tells whether the quote at `$i` is doubled (`''`), i.e. an escaped
+     * Tells whether the quote at `$i` is doubled (`` inside a backtick
+     * identifier, `''` or `""` inside a quoted string), i.e. an escaped
      * quote inside a quoted section rather than its end.
      *
      * @param string $sql raw dump content
