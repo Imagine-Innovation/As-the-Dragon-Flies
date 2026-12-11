@@ -21,8 +21,7 @@ final class RichTextHelper
             return '';
         }
 
-        // Generate a unique key based on the content itself
-        $cacheKey = 'purified_html_' . md5($content);
+        $cacheKey = 'purified_html_' . hash('sha256', $content);
 
         return Yii::$app->cache->getOrSet(
                         $cacheKey,
@@ -76,7 +75,7 @@ final class RichTextHelper
             return '';
         }
 
-        $cacheKey = 'purified_md_' . md5($markdown);
+        $cacheKey = 'purified_md_' . hash('sha256', $markdown);
 
         return Yii::$app->cache->getOrSet(
                         $cacheKey,
