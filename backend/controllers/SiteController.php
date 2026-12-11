@@ -126,7 +126,7 @@ class SiteController extends Controller
             Yii::$app->session->setFlash('error', 'Database restore failed: ' . $exception->getMessage());
         }
 
-        return $this->redirect(['index']);
+        return $this->goHome();
     }
 
     /**
