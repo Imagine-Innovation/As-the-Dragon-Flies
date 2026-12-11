@@ -25,52 +25,11 @@ final class SqlDumpSplitter
         $statements = [];
         $current = '';
         $hasContent = false;
-        $length = strlen($sql);
         $i = 0;
+        $length = strlen($sql);
 
         while ($i < $length) {
-            $char = $sql[$i];
-
-            if ($char === "'" || $char === '"' || $char === '`') {
-                $end = self::quotedSectionEnd($sql, $i, $length, $char);
-                $current .= substr($sql, $i, $end - $i);
-                $hasContent = true;
-                $i = $end;
-                continue;
-            }
-
-            if (self::isLineCommentStart($sql, $i, $length)) {
-                $end = self::lineCommentEnd($sql, $i, $length);
-                $current .= substr($sql, $i, $end - $i);
-                $i = $end;
-                continue;
-            }
-
-            if ($char === '/' && $i + 1 < $length && $sql[$i + 1] === '*') {
-                $end = self::blockCommentEnd($sql, $i, $length);
-                $current .= substr($sql, $i, $end - $i);
-                if (self::isConditionalCommentStart($sql, $i)) {
-                    $hasContent = true;
-                }
-                $i = $end;
-                continue;
-            }
-
-            if ($char === ';') {
-                if ($hasContent) {
-                    $statements[] = $current;
-                }
-                $current = '';
-                $hasContent = false;
-                $i++;
-                continue;
-            }
-
-            if (!ctype_space($char)) {
-                $hasContent = true;
-            }
-            $current .= $char;
-            $i++;
+            $i = self::consumeToken($sql, $i, $length, $current, $hasContent, $statements);
         }
 
         if ($hasContent) {
@@ -78,6 +37,122 @@ final class SqlDumpSplitter
         }
 
         return $statements;
+    }
+
+    /**
+     * Consumes the token starting at `$i` and returns the next scan position.
+     *
+     * @param string $sql raw dump content
+     * @param int $i current scan position
+     * @param int $length length of `$sql`
+     * @param string $current statement buffer being accumulated (by reference)
+     * @param bool $hasContent whether `$current` holds executable SQL (by reference)
+     * @param string[] $statements statements collected so far (by reference)
+     * @return int next scan position
+     */
+    private static function consumeToken(
+            string $sql,
+            int $i,
+            int $length,
+            string &$current,
+            bool &$hasContent,
+            array &$statements,
+    ): int {
+        $char = $sql[$i];
+
+        if (self::isQuote($char)) {
+            return self::consumeQuotedSection($sql, $i, $length, $char, $current, $hasContent);
+        }
+
+        if (self::isLineCommentStart($sql, $i, $length)) {
+            return self::consumeLineComment($sql, $i, $length, $current);
+        }
+
+        if (self::isBlockCommentStart($sql, $i, $length)) {
+            return self::consumeBlockComment($sql, $i, $length, $current, $hasContent);
+        }
+
+        if ($char === ';') {
+            return self::endStatement($current, $hasContent, $statements, $i);
+        }
+
+        if (!ctype_space($char)) {
+            $hasContent = true;
+        }
+        $current .= $char;
+
+        return $i + 1;
+    }
+
+    private static function isQuote(string $char): bool
+    {
+        return $char === "'" || $char === '"' || $char === '`';
+    }
+
+    private static function consumeQuotedSection(
+            string $sql,
+            int $i,
+            int $length,
+            string $quote,
+            string &$current,
+            bool &$hasContent,
+    ): int {
+        $end = self::quotedSectionEnd($sql, $i, $length, $quote);
+        $current .= substr($sql, $i, $end - $i);
+        $hasContent = true;
+
+        return $end;
+    }
+
+    private static function consumeLineComment(string $sql, int $i, int $length, string &$current): int
+    {
+        $end = self::lineCommentEnd($sql, $i, $length);
+        $current .= substr($sql, $i, $end - $i);
+
+        return $end;
+    }
+
+    private static function consumeBlockComment(
+            string $sql,
+            int $i,
+            int $length,
+            string &$current,
+            bool &$hasContent,
+    ): int {
+        $end = self::blockCommentEnd($sql, $i, $length);
+        $current .= substr($sql, $i, $end - $i);
+
+        if (self::isConditionalCommentStart($sql, $i)) {
+            $hasContent = true;
+        }
+
+        return $end;
+    }
+
+    /**
+     * Closes the statement at the `;` in `$i`: emitted when it holds
+     * executable SQL, always discarded from the buffer.
+     *
+     * @param string $current statement buffer (by reference)
+     * @param bool $hasContent whether `$current` holds executable SQL (by reference)
+     * @param string[] $statements statements collected so far (by reference)
+     * @param int $i position of the `;`
+     * @return int next scan position
+     */
+    private static function endStatement(string &$current, bool &$hasContent, array &$statements, int $i): int
+    {
+        if ($hasContent) {
+            $statements[] = $current;
+        }
+        $current = '';
+        $hasContent = false;
+
+        return $i + 1;
+    }
+
+    private static function isBlockCommentStart(string $sql, int $i, int $length): bool
+    {
+        return $sql[$i] === '/' && $i + 1 < $length && $sql[$i + 1] === '*';
     }
 
     /**
@@ -134,15 +209,13 @@ final class SqlDumpSplitter
         $i++;
 
         while ($i < $length) {
-            $char = $sql[$i];
-
-            if ($escaped && $char === '\\' && $i + 1 < $length) {
+            if ($escaped && self::isBackslashEscape($sql, $i, $length)) {
                 $i += 2;
                 continue;
             }
 
-            if ($char === $quote) {
-                if ($escaped && $i + 1 < $length && $sql[$i + 1] === $quote) {
+            if ($sql[$i] === $quote) {
+                if ($escaped && self::isDoubledQuote($sql, $i, $length, $quote)) {
                     $i += 2;
                     continue;
                 }
@@ -154,5 +227,15 @@ final class SqlDumpSplitter
         }
 
         return $i;
+    }
+
+    private static function isBackslashEscape(string $sql, int $i, int $length): bool
+    {
+        return $sql[$i] === '\\' && $i + 1 < $length;
+    }
+
+    private static function isDoubledQuote(string $sql, int $i, int $length, string $quote): bool
+    {
+        return $i + 1 < $length && $sql[$i + 1] === $quote;
     }
 }
