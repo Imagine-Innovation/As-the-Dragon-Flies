@@ -139,6 +139,11 @@ class SiteController extends Controller
         try {
             $backupDatabase = $manager->backupCurrentDatabase();
             $expectedCounts = $manager->getTableCounts($backupDatabase);
+            $this->persistRestoreState($backupDatabase, 0, [
+                'missing' => [],
+                'unexpectedlyEmpty' => [],
+                'extra' => [],
+            ]);
 
             $phase = 'import';
             $statements = $manager->restoreFromDump();
@@ -148,21 +153,18 @@ class SiteController extends Controller
 
             if ($verification['missing'] === [] && $verification['unexpectedlyEmpty'] === []) {
                 $manager->dropBackup($backupDatabase);
+                Yii::$app->session->remove('dbRestoreState');
                 Yii::$app->session->setFlash('success', "Database restored from db.sql ({$statements} statements"
                     . ' executed, ' . count($expectedCounts) . ' tables verified).');
 
                 return $this->goHome();
             }
 
-            Yii::$app->session->set('dbRestoreState', [
-                'backupDatabase' => $backupDatabase,
-                'statements' => $statements,
-                'verification' => $verification,
-                'logFile' => DbRestoreManager::logFilePath(),
-            ]);
+            $this->persistRestoreState($backupDatabase, $statements, $verification);
 
             return $this->redirect(['reset-db-report']);
         } catch (Throwable $exception) {
+            Yii::$app->session->remove('dbRestoreState');
             $rollbackError = $this->recoverFromFailure($manager, $backupDatabase, $phase);
             Yii::error('Database restore failed: ' . $exception->getMessage());
             Yii::$app->session->setFlash('error', 'Database restore failed: ' . $exception->getMessage()
@@ -172,6 +174,26 @@ class SiteController extends Controller
         } finally {
             $manager->releaseLock();
         }
+    }
+
+    /**
+     * Persists the restore state in the session as soon as the backup exists,
+     * so the rollback action is available even if a later phase fails. The
+     * backup name is additionally written to the restore log file before the
+     * destructive step, enabling manual recovery if the process is killed.
+     *
+     * @param string $backupDatabase name of the backup database
+     * @param int $statements statements executed so far
+     * @param array{missing: list<string>, unexpectedlyEmpty: list<string>, extra: list<string>} $verification
+     */
+    private function persistRestoreState(string $backupDatabase, int $statements, array $verification): void
+    {
+        Yii::$app->session->set('dbRestoreState', [
+            'backupDatabase' => $backupDatabase,
+            'statements' => $statements,
+            'verification' => $verification,
+            'logFile' => DbRestoreManager::logFilePath(),
+        ]);
     }
 
     /**

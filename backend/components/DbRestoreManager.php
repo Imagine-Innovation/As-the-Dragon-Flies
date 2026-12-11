@@ -43,8 +43,13 @@ class DbRestoreManager extends Component
         $backupDatabase = $this->buildBackupDatabaseName($database);
         $this->createDatabase($backupDatabase);
 
-        foreach ($this->getTableNames($database) as $table) {
-            $this->copyTable($database, $backupDatabase, $table);
+        $db->createCommand('SET FOREIGN_KEY_CHECKS=0')->execute();
+        try {
+            foreach ($this->getTableNames($database) as $table) {
+                $this->copyTable($database, $backupDatabase, $table);
+            }
+        } finally {
+            $db->createCommand('SET FOREIGN_KEY_CHECKS=1')->execute();
         }
 
         $this->appendLog([
@@ -320,18 +325,35 @@ class DbRestoreManager extends Component
 
     /**
      * Copies one table, structure and data, from a database into another.
+     * The structure is recreated from `SHOW CREATE TABLE` so that foreign-key
+     * definitions survive the backup (`CREATE TABLE ... LIKE` drops them).
      *
      * @param string $sourceDatabase name of the source database
      * @param string $backupDatabase name of the target database
      * @param string $table name of the table to copy
+     * @throws RuntimeException when the table definition cannot be read
      */
     private function copyTable(string $sourceDatabase, string $backupDatabase, string $table): void
     {
+        $db = $this->connection();
         $source = $this->qualified($sourceDatabase, $table);
         $backup = $this->qualified($backupDatabase, $table);
-        $db = $this->connection();
 
-        $db->createCommand("CREATE TABLE {$backup} LIKE {$source}")->execute();
+        $row = $db->createCommand("SHOW CREATE TABLE {$source}")->queryOne();
+        $definition = is_array($row) ? ($row['Create Table'] ?? null) : null;
+        $definition = is_string($definition) ? $definition : '';
+        $backupDefinition = preg_replace(
+            '/^CREATE TABLE\s+`[^`]+`/',
+            "CREATE TABLE {$backup}",
+            $definition,
+            1
+        );
+
+        if (!is_string($backupDefinition) || $backupDefinition === '') {
+            throw new RuntimeException("Unable to read the definition of table {$table}.");
+        }
+
+        $db->createCommand($backupDefinition)->execute();
         $db->createCommand("INSERT INTO {$backup} SELECT * FROM {$source}")->execute();
     }
 
