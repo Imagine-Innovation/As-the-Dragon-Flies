@@ -44,6 +44,16 @@ class DbRestoreManager extends Component
     }
 
     /**
+     * Returns the database driver handling the RDBMS-specific operations.
+     *
+     * @return DriverInterface the selected database driver
+     */
+    public function getDriver(): DriverInterface
+    {
+        return $this->driver;
+    }
+
+    /**
      * Creates a shadow backup database holding a full copy of every base
      * table of the current database, and logs the table names and record
      * counts of the backup. A partially created backup is dropped before the
@@ -55,7 +65,9 @@ class DbRestoreManager extends Component
     public function backupCurrentDatabase(): string
     {
         $database = $this->driver->getCurrentDatabase();
-        $backupDatabase = $this->buildBackupDatabaseName($database);
+        $suffix = date('Ymd_His');
+        $maxLength = 64 - strlen('_backup_') - strlen($suffix);
+        $backupDatabase = substr($database, 0, $maxLength) . '_backup_' . $suffix;
         $this->driver->createDatabase($backupDatabase);
 
         try {
@@ -75,27 +87,16 @@ class DbRestoreManager extends Component
                 'tables' => $this->driver->getTableCounts($backupDatabase),
             ]);
         } catch (Throwable $exception) {
-            $this->dropPartialBackup($backupDatabase);
+            try {
+                $this->driver->dropDatabase($backupDatabase);
+            } catch (Throwable $dropException) {
+                Yii::warning("Failed to drop the partial backup {$backupDatabase}: "
+                    . $dropException->getMessage());
+            }
             throw $exception;
         }
 
         return $backupDatabase;
-    }
-
-    /**
-     * Drops a partially created backup database, best effort: a drop failure
-     * is logged and never masks the exception being propagated.
-     *
-     * @param string $backupDatabase name of the partial backup database
-     */
-    private function dropPartialBackup(string $backupDatabase): void
-    {
-        try {
-            $this->driver->dropDatabase($backupDatabase);
-        } catch (Throwable $dropException) {
-            Yii::warning("Failed to drop the partial backup {$backupDatabase}: "
-                . $dropException->getMessage());
-        }
     }
 
     /**
@@ -255,57 +256,6 @@ class DbRestoreManager extends Component
     }
 
     /**
-     * Acquires the restore mutex held by the driver session.
-     *
-     * @return bool true when the lock was acquired, false when a restore is already running
-     */
-    public function acquireLock(): bool
-    {
-        return $this->driver->acquireLock();
-    }
-
-    /**
-     * Releases the restore mutex acquired by [[acquireLock()]].
-     */
-    public function releaseLock(): void
-    {
-        $this->driver->releaseLock();
-    }
-
-    /**
-     * @param string $database name of the database to inspect
-     * @return array<string, int> table names and record counts, alphabetically sorted
-     */
-    public function getTableCounts(string $database): array
-    {
-        return $this->driver->getTableCounts($database);
-    }
-
-    /**
-     * @return string absolute path of the restore log file
-     */
-    public static function logFilePath(): string
-    {
-        return (string) Yii::getAlias(self::LOG_FILE_ALIAS);
-    }
-
-    /**
-     * Builds the backup database name: the current name truncated to fit the
-     * 64-character limit, plus a `_backup_YYYYMMDD_HHMMSS` suffix.
-     *
-     * @param string $database name of the current database
-     * @return string the backup database name
-     */
-    private function buildBackupDatabaseName(string $database): string
-    {
-        $suffix = date('Ymd_His');
-        $suffixLength = strlen('_backup_') + strlen($suffix);
-        $maxLength = 64 - $suffixLength;
-
-        return substr($database, 0, $maxLength) . '_backup_' . $suffix;
-    }
-
-    /**
      * @param Connection $db the database connection
      * @param list<string> $statements statements to execute, in file order
      * @return int number of statements executed
@@ -339,7 +289,7 @@ class DbRestoreManager extends Component
         $entry['at'] = date('c');
         $encoded = json_encode($entry);
         if ($encoded !== false) {
-            @file_put_contents(self::logFilePath(), $encoded . "\n", FILE_APPEND);
+            @file_put_contents(Yii::getAlias(self::LOG_FILE_ALIAS), $encoded . "\n", FILE_APPEND);
         }
     }
 }

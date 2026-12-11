@@ -130,7 +130,7 @@ class SiteController extends Controller
         @set_time_limit(600);
 
         $manager = new DbRestoreManager();
-        if (!$manager->acquireLock()) {
+        if (!$manager->getDriver()->acquireLock()) {
             Yii::$app->session->setFlash('error', 'A database restore is already in progress.');
             return $this->goHome();
         }
@@ -140,7 +140,7 @@ class SiteController extends Controller
 
         try {
             $backupDatabase = $manager->backupCurrentDatabase();
-            $expectedCounts = $manager->getTableCounts($backupDatabase);
+            $expectedCounts = $manager->getDriver()->getTableCounts($backupDatabase);
             $this->persistRestoreState($backupDatabase, 0, [
                 'missing' => [],
                 'unexpectedlyEmpty' => [],
@@ -164,7 +164,7 @@ class SiteController extends Controller
 
             $this->persistRestoreState($backupDatabase, $statements, $verification);
 
-            return $this->redirect(['reset-db-report']);
+            return $this->response->redirect(['reset-db-report']);
         } catch (Throwable $exception) {
             Yii::$app->session->remove('dbRestoreState');
             $rollbackError = $this->recoverFromFailure($manager, $backupDatabase, $phase);
@@ -174,7 +174,7 @@ class SiteController extends Controller
 
             return $this->goHome();
         } finally {
-            $manager->releaseLock();
+            $manager->getDriver()->releaseLock();
         }
     }
 
@@ -194,7 +194,7 @@ class SiteController extends Controller
             'backupDatabase' => $backupDatabase,
             'statements' => $statements,
             'verification' => $verification,
-            'logFile' => DbRestoreManager::logFilePath(),
+            'logFile' => Yii::getAlias(DbRestoreManager::LOG_FILE_ALIAS),
         ]);
     }
 
@@ -270,7 +270,7 @@ class SiteController extends Controller
         $backupDatabase = $state['backupDatabase'];
 
         $manager = new DbRestoreManager();
-        if (!$manager->acquireLock()) {
+        if (!$manager->getDriver()->acquireLock()) {
             Yii::$app->session->setFlash('error', 'A database restore is already in progress. Try again later.');
             return $this->goHome();
         }
@@ -284,7 +284,7 @@ class SiteController extends Controller
             Yii::$app->session->setFlash('warning', "Restored database kept, but dropping backup "
                 . "{$backupDatabase} failed: {$exception->getMessage()}. The drop can be retried from the report.");
         } finally {
-            $manager->releaseLock();
+            $manager->getDriver()->releaseLock();
         }
 
         return $this->goHome();
@@ -307,7 +307,7 @@ class SiteController extends Controller
         $backupDatabase = $state['backupDatabase'];
 
         $manager = new DbRestoreManager();
-        if (!$manager->acquireLock()) {
+        if (!$manager->getDriver()->acquireLock()) {
             Yii::$app->session->setFlash('error', 'A database restore is already in progress. Try again later.');
             return $this->goHome();
         }
@@ -322,7 +322,7 @@ class SiteController extends Controller
             Yii::$app->session->setFlash('error', 'Database rollback failed: ' . $exception->getMessage()
                 . " The rollback can be retried from the report.");
         } finally {
-            $manager->releaseLock();
+            $manager->getDriver()->releaseLock();
         }
 
         return $this->goHome();
