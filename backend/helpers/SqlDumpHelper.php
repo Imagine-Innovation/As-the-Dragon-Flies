@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace backend\components;
+namespace backend\helpers;
 
 /**
  * Splits a SQL dump file into individual executable statements.
@@ -13,7 +13,7 @@ namespace backend\components;
  * are kept inside their statement: they are executable SQL, unlike plain
  * comments. Statements that contain only comments or whitespace are dropped.
  */
-final class SqlDumpSplitter
+final class SqlDumpHelper
 {
 
     /**

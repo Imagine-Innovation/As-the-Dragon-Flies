@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace backend\tests\unit\components;
+namespace backend\tests\unit\helpers;
 
-use backend\components\SqlDumpSplitter;
+use backend\helpers\SqlDumpHelper;
 use backend\tests\UnitTester;
 
-class SqlDumpSplitterTest extends \Codeception\Test\Unit
+class SqlDumpHelperTest extends \Codeception\Test\Unit
 {
 
     protected UnitTester $tester;
@@ -17,7 +17,7 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
      */
     public function testSplitSimpleStatements(): void
     {
-        $statements = SqlDumpSplitter::split('DROP TABLE IF EXISTS `a`; CREATE TABLE `a` (`id` int);');
+        $statements = SqlDumpHelper::split('DROP TABLE IF EXISTS `a`; CREATE TABLE `a` (`id` int);');
 
         $this->assertCount(2, $statements);
         $this->assertSame('DROP TABLE IF EXISTS `a`', trim($statements[0]));
@@ -29,7 +29,7 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
      */
     public function testSemicolonInsideStringDoesNotSplit(): void
     {
-        $statements = SqlDumpSplitter::split("INSERT INTO `t` VALUES (1, 'a;b', \"c;d\"); SELECT 1;");
+        $statements = SqlDumpHelper::split("INSERT INTO `t` VALUES (1, 'a;b', \"c;d\"); SELECT 1;");
 
         $this->assertCount(2, $statements);
     }
@@ -39,7 +39,7 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
      */
     public function testEscapedQuotesAndDoubledQuotes(): void
     {
-        $statements = SqlDumpSplitter::split("INSERT INTO `t` VALUES ('a\\'b', 'x''y'); SELECT 2;");
+        $statements = SqlDumpHelper::split("INSERT INTO `t` VALUES ('a\\'b', 'x''y'); SELECT 2;");
 
         $this->assertCount(2, $statements);
         $this->assertStringContainsString("'a\\'b'", $statements[0]);
@@ -51,7 +51,7 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
      */
     public function testBacktickIdentifierWithSemicolon(): void
     {
-        $statements = SqlDumpSplitter::split('SELECT * FROM `weird;name`;');
+        $statements = SqlDumpHelper::split('SELECT * FROM `weird;name`;');
 
         $this->assertCount(1, $statements);
     }
@@ -63,7 +63,7 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
     {
         $sql = "-- header comment\n\n/* plain block */;\n-- trailing\nSELECT 1;\n-- Dump completed\n";
 
-        $statements = SqlDumpSplitter::split($sql);
+        $statements = SqlDumpHelper::split($sql);
 
         $this->assertCount(1, $statements);
         $this->assertStringContainsString('SELECT 1', $statements[0]);
@@ -76,7 +76,7 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
     {
         $sql = "/*!40101 SET NAMES utf8mb4 */;\n/*M!999999\\- enable the sandbox mode */\nSELECT 1;";
 
-        $statements = SqlDumpSplitter::split($sql);
+        $statements = SqlDumpHelper::split($sql);
 
         $this->assertCount(2, $statements);
         $this->assertStringContainsString('SET NAMES utf8mb4', trim($statements[0]));
@@ -87,7 +87,7 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
      */
     public function testDoubleDashWithoutSpaceIsNotAComment(): void
     {
-        $statements = SqlDumpSplitter::split('SELECT 1-2-3;');
+        $statements = SqlDumpHelper::split('SELECT 1-2-3;');
 
         $this->assertCount(1, $statements);
         $this->assertSame('SELECT 1-2-3', trim($statements[0]));
@@ -98,7 +98,7 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
      */
     public function testHashLineComments(): void
     {
-        $statements = SqlDumpSplitter::split("# comment\nSELECT 1;");
+        $statements = SqlDumpHelper::split("# comment\nSELECT 1;");
 
         $this->assertCount(1, $statements);
         $this->assertSame('SELECT 1', trim($statements[0]));
@@ -109,7 +109,7 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
      */
     public function testUnterminatedQuoteDoesNotCrash(): void
     {
-        $statements = SqlDumpSplitter::split("INSERT INTO `t` VALUES ('unfinished;");
+        $statements = SqlDumpHelper::split("INSERT INTO `t` VALUES ('unfinished;");
 
         $this->assertCount(1, $statements);
     }
@@ -119,8 +119,8 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
      */
     public function testEmptyInputReturnsEmptyArray(): void
     {
-        $this->assertSame([], SqlDumpSplitter::split(''));
-        $this->assertSame([], SqlDumpSplitter::split("  \n\t;\n-- only comments\n"));
+        $this->assertSame([], SqlDumpHelper::split(''));
+        $this->assertSame([], SqlDumpHelper::split("  \n\t;\n-- only comments\n"));
     }
 
     /**
@@ -136,7 +136,7 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
         $dump = file_get_contents($dumpFile);
         $this->assertNotFalse($dump);
 
-        $statements = SqlDumpSplitter::split($dump);
+        $statements = SqlDumpHelper::split($dump);
 
         $this->assertGreaterThan(1000, count($statements));
         foreach ($statements as $statement) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace backend\components;
 
+use backend\helpers\SqlDumpHelper;
 use RuntimeException;
 use Throwable;
 use Yii;
@@ -48,7 +49,7 @@ class DbRestoreManager extends Component
         $db->createCommand("USE {$quoted}")->execute();
 
         $count = 0;
-        foreach (SqlDumpSplitter::split($dump) as $index => $statement) {
+        foreach (SqlDumpHelper::split($dump) as $index => $statement) {
             try {
                 $db->createCommand($statement)->execute();
             } catch (Throwable $exception) {
