@@ -67,6 +67,13 @@ class DbRestoreManager extends Component
         return $count;
     }
 
+    /**
+     * Returns the name of the database the connection is currently using.
+     *
+     * @param Connection $db the database connection
+     * @return string the current database name
+     * @throws RuntimeException when the connection has no current database
+     */
     private function getCurrentDatabase(Connection $db): string
     {
         $result = $db->createCommand('SELECT DATABASE()')->queryScalar();

@@ -12,6 +12,9 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
 
     protected UnitTester $tester;
 
+    /**
+     * Ensures plain statements separated by `;` are split one per statement.
+     */
     public function testSplitSimpleStatements(): void
     {
         $statements = SqlDumpSplitter::split('DROP TABLE IF EXISTS `a`; CREATE TABLE `a` (`id` int);');
@@ -21,6 +24,9 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
         $this->assertSame('CREATE TABLE `a` (`id` int)', trim($statements[1]));
     }
 
+    /**
+     * Ensures semicolons inside single- and double-quoted strings do not end a statement.
+     */
     public function testSemicolonInsideStringDoesNotSplit(): void
     {
         $statements = SqlDumpSplitter::split("INSERT INTO `t` VALUES (1, 'a;b', \"c;d\"); SELECT 1;");
@@ -28,6 +34,9 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
         $this->assertCount(2, $statements);
     }
 
+    /**
+     * Ensures backslash-escaped and doubled quotes do not end the quoted section.
+     */
     public function testEscapedQuotesAndDoubledQuotes(): void
     {
         $statements = SqlDumpSplitter::split("INSERT INTO `t` VALUES ('a\\'b', 'x''y'); SELECT 2;");
@@ -37,6 +46,9 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
         $this->assertStringContainsString("'x''y'", $statements[0]);
     }
 
+    /**
+     * Ensures semicolons inside backtick identifiers do not end a statement.
+     */
     public function testBacktickIdentifierWithSemicolon(): void
     {
         $statements = SqlDumpSplitter::split('SELECT * FROM `weird;name`;');
@@ -44,6 +56,9 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
         $this->assertCount(1, $statements);
     }
 
+    /**
+     * Ensures statements holding only comments or whitespace are not emitted.
+     */
     public function testCommentOnlyStatementsAreDropped(): void
     {
         $sql = "-- header comment\n\n/* plain block */;\n-- trailing\nSELECT 1;\n-- Dump completed\n";
@@ -54,6 +69,9 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
         $this->assertStringContainsString('SELECT 1', $statements[0]);
     }
 
+    /**
+     * Ensures conditional comments are emitted as executable statements.
+     */
     public function testConditionalCommentsAreKept(): void
     {
         $sql = "/*!40101 SET NAMES utf8mb4 */;\n/*M!999999\\- enable the sandbox mode */\nSELECT 1;";
@@ -64,6 +82,9 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
         $this->assertStringContainsString('SET NAMES utf8mb4', trim($statements[0]));
     }
 
+    /**
+     * Ensures `--` not followed by whitespace is treated as SQL, not a comment.
+     */
     public function testDoubleDashWithoutSpaceIsNotAComment(): void
     {
         $statements = SqlDumpSplitter::split('SELECT 1-2-3;');
@@ -72,6 +93,9 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
         $this->assertSame('SELECT 1-2-3', trim($statements[0]));
     }
 
+    /**
+     * Ensures `#` line comments do not split statements.
+     */
     public function testHashLineComments(): void
     {
         $statements = SqlDumpSplitter::split("# comment\nSELECT 1;");
@@ -80,6 +104,9 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
         $this->assertSame('SELECT 1', trim($statements[0]));
     }
 
+    /**
+     * Ensures an unterminated quote consumes the rest of the input without crashing.
+     */
     public function testUnterminatedQuoteDoesNotCrash(): void
     {
         $statements = SqlDumpSplitter::split("INSERT INTO `t` VALUES ('unfinished;");
@@ -87,12 +114,18 @@ class SqlDumpSplitterTest extends \Codeception\Test\Unit
         $this->assertCount(1, $statements);
     }
 
+    /**
+     * Ensures empty input and comment-only input produce no statements.
+     */
     public function testEmptyInputReturnsEmptyArray(): void
     {
         $this->assertSame([], SqlDumpSplitter::split(''));
         $this->assertSame([], SqlDumpSplitter::split("  \n\t;\n-- only comments\n"));
     }
 
+    /**
+     * Ensures the real project dump splits into many non-empty statements.
+     */
     public function testSplitRealProjectDump(): void
     {
         $dumpFile = dirname(__DIR__, 4) . '/db.sql';
