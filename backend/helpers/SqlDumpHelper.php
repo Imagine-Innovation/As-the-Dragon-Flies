@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace backend\components;
+namespace backend\helpers;
 
 /**
  * Splits a SQL dump file into individual executable statements.
@@ -13,7 +13,7 @@ namespace backend\components;
  * are kept inside their statement: they are executable SQL, unlike plain
  * comments. Statements that contain only comments or whitespace are dropped.
  */
-final class SqlDumpSplitter
+final class SqlDumpHelper
 {
 
     /**
@@ -84,11 +84,29 @@ final class SqlDumpSplitter
         return $i + 1;
     }
 
+    /**
+     * Tells whether the character opens a quoted section.
+     *
+     * @param string $char character at the current scan position
+     * @return bool true for a single quote, double quote or backtick
+     */
     private static function isQuote(string $char): bool
     {
         return $char === "'" || $char === '"' || $char === '`';
     }
 
+    /**
+     * Appends the whole quoted section starting at `$i` to the statement
+     * buffer and marks it as executable content.
+     *
+     * @param string $sql raw dump content
+     * @param int $i position of the opening quote
+     * @param int $length length of `$sql`
+     * @param string $quote the quote character
+     * @param string $current statement buffer being accumulated (by reference)
+     * @param bool $hasContent whether `$current` holds executable SQL (by reference)
+     * @return int next scan position, right after the closing quote
+     */
     private static function consumeQuotedSection(
             string $sql,
             int $i,
@@ -104,6 +122,16 @@ final class SqlDumpSplitter
         return $end;
     }
 
+    /**
+     * Appends the line comment starting at `$i` to the statement buffer
+     * without marking it as executable content.
+     *
+     * @param string $sql raw dump content
+     * @param int $i position of the comment start (`-- ` or `#`)
+     * @param int $length length of `$sql`
+     * @param string $current statement buffer being accumulated (by reference)
+     * @return int next scan position, right after the end of line
+     */
     private static function consumeLineComment(string $sql, int $i, int $length, string &$current): int
     {
         $end = self::lineCommentEnd($sql, $i, $length);
@@ -112,6 +140,17 @@ final class SqlDumpSplitter
         return $end;
     }
 
+    /**
+     * Appends the block comment starting at `$i` to the statement buffer and
+     * marks it as executable content when it is a conditional comment.
+     *
+     * @param string $sql raw dump content
+     * @param int $i position of the comment start (`/*`)
+     * @param int $length length of `$sql`
+     * @param string $current statement buffer being accumulated (by reference)
+     * @param bool $hasContent whether `$current` holds executable SQL (by reference)
+     * @return int next scan position, right after the comment terminator
+     */
     private static function consumeBlockComment(
             string $sql,
             int $i,
@@ -150,6 +189,14 @@ final class SqlDumpSplitter
         return $i + 1;
     }
 
+    /**
+     * Tells whether the position starts a block comment (`/*`).
+     *
+     * @param string $sql raw dump content
+     * @param int $i current scan position
+     * @param int $length length of `$sql`
+     * @return bool true when a block comment starts at `$i`
+     */
     private static function isBlockCommentStart(string $sql, int $i, int $length): bool
     {
         return $sql[$i] === '/' && $i + 1 < $length && $sql[$i + 1] === '*';
@@ -172,6 +219,12 @@ final class SqlDumpSplitter
         return $i + 2 >= $length || ctype_space($sql[$i + 2]) || ord($sql[$i + 2]) < 32;
     }
 
+    /**
+     * @param string $sql raw dump content
+     * @param int $i position of the comment start
+     * @param int $length length of `$sql`
+     * @return int index right after the end of line, or the end of input
+     */
     private static function lineCommentEnd(string $sql, int $i, int $length): int
     {
         while ($i < $length && $sql[$i] !== "\n") {
@@ -181,6 +234,14 @@ final class SqlDumpSplitter
         return $i < $length ? $i + 1 : $i;
     }
 
+    /**
+     * Tells whether the block comment starting at `$i` is a conditional
+     * comment (`/*!` or `/*!M!`), i.e. executable SQL.
+     *
+     * @param string $sql raw dump content
+     * @param int $i position of the comment start
+     * @return bool true for a conditional comment
+     */
     private static function isConditionalCommentStart(string $sql, int $i): bool
     {
         if (strlen($sql) <= $i + 2) {
@@ -215,7 +276,7 @@ final class SqlDumpSplitter
             }
 
             if ($sql[$i] === $quote) {
-                if ($escaped && self::isDoubledQuote($sql, $i, $length, $quote)) {
+                if (self::isDoubledQuote($sql, $i, $length, $quote)) {
                     $i += 2;
                     continue;
                 }
@@ -229,11 +290,30 @@ final class SqlDumpSplitter
         return $i;
     }
 
+    /**
+     * Tells whether the backslash at `$i` escapes the next character.
+     *
+     * @param string $sql raw dump content
+     * @param int $i position of the backslash
+     * @param int $length length of `$sql`
+     * @return bool true when a character follows the backslash
+     */
     private static function isBackslashEscape(string $sql, int $i, int $length): bool
     {
         return $sql[$i] === '\\' && $i + 1 < $length;
     }
 
+    /**
+     * Tells whether the quote at `$i` is doubled (`` inside a backtick
+     * identifier, `''` or `""` inside a quoted string), i.e. an escaped
+     * quote inside a quoted section rather than its end.
+     *
+     * @param string $sql raw dump content
+     * @param int $i position of the first quote
+     * @param int $length length of `$sql`
+     * @param string $quote the quote character
+     * @return bool true when the same quote character follows
+     */
     private static function isDoubledQuote(string $sql, int $i, int $length, string $quote): bool
     {
         return $i + 1 < $length && $sql[$i + 1] === $quote;
