@@ -8,6 +8,7 @@ use backend\components\drivers\DriverInterface;
 use backend\models\DbMonitor;
 use RuntimeException;
 use Yii;
+use yii\db\Connection;
 
 /**
  *
@@ -123,6 +124,8 @@ class MySQLDriver implements DriverInterface
     public const DEFAULT_COLLATION = 'utf8mb4_unicode_ci';
     private const LOCK_NAME = 'db_restore';
     private const DATABASE_NAME_PATTERN = '/^[^`]+$/';
+
+    private ?Connection $lockConnection = null;
 
     /**
      * Returns the name of the database the connection is currently using.
@@ -285,28 +288,68 @@ class MySQLDriver implements DriverInterface
     }
 
     /**
-     * Acquires the database-restore mutex, so two concurrent restores cannot
-     * interleave their statements.
+     * Acquires the database-restore mutex on a dedicated connection, so two
+     * concurrent restores cannot interleave their statements. The lock is
+     * held by its own connection and therefore survives the closing of the
+     * shared application connection during the import.
      *
      * @return bool true when the lock was acquired, false when already held
      */
     public function acquireLock(): bool
     {
-        $result = Yii::$app->db
-            ->createCommand("SELECT GET_LOCK('" . self::LOCK_NAME . "', 0)")
+        $this->lockConnection = $this->createLockConnection();
+        $result = $this->lockConnection
+            ->createCommand('SELECT GET_LOCK(:name, 0)', [':name' => self::LOCK_NAME])
             ->queryScalar();
+        $acquired = $result === 1 || $result === '1';
 
-        return $result === 1 || $result === '1';
+        if (!$acquired) {
+            $this->lockConnection->close();
+            $this->lockConnection = null;
+        }
+
+        return $acquired;
     }
 
     /**
-     * Releases the database-restore mutex acquired by [[acquireLock()]].
+     * Releases the database-restore mutex acquired by [[acquireLock()]] and
+     * closes its dedicated connection.
      */
     public function releaseLock(): void
     {
-        Yii::$app->db
-            ->createCommand("SELECT RELEASE_LOCK('" . self::LOCK_NAME . "')")
-            ->queryScalar();
+        if ($this->lockConnection === null) {
+            return;
+        }
+
+        try {
+            $this->lockConnection
+                ->createCommand('SELECT RELEASE_LOCK(:name)', [':name' => self::LOCK_NAME])
+                ->queryScalar();
+        } finally {
+            $this->lockConnection->close();
+            $this->lockConnection = null;
+        }
+    }
+
+    /**
+     * Opens a dedicated connection with the same credentials as the shared
+     * application connection, used only to hold the restore mutex.
+     *
+     * @return Connection the opened lock connection
+     */
+    private function createLockConnection(): Connection
+    {
+        $db = Yii::$app->db;
+        $connection = new Connection([
+            'dsn' => $db->dsn,
+            'username' => $db->username,
+            'password' => $db->password,
+            'charset' => $db->charset,
+            'enableSchemaCache' => false,
+        ]);
+        $connection->open();
+
+        return $connection;
     }
 
     /**

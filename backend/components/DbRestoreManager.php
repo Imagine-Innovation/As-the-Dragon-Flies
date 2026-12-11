@@ -201,8 +201,10 @@ class DbRestoreManager extends Component
     }
 
     /**
-     * Drops the (failed) current database and moves every table of the backup
-     * database back into a fresh copy of it, then drops the backup database.
+     * Drops the (failed) current database and copies every table of the
+     * backup database back into a fresh copy of it, then drops the backup
+     * database. Tables are copied, not moved, so a failure partway through
+     * leaves the backup intact and a retry can restart from scratch.
      *
      * @param string $backupDatabase name of the backup database
      * @throws RuntimeException when the rollback cannot be completed
@@ -217,8 +219,19 @@ class DbRestoreManager extends Component
         $this->driver->createDatabase($database);
         $this->driver->useDatabase($database);
 
-        foreach ($backupTables as $table) {
-            $this->driver->moveTable($backupDatabase, $database, $table);
+        try {
+            $this->driver->disableForeignKeyChecks();
+            try {
+                foreach ($backupTables as $table) {
+                    $this->driver->copyTable($backupDatabase, $database, $table);
+                }
+            } finally {
+                $this->driver->enableForeignKeyChecks();
+            }
+        } catch (Throwable $exception) {
+            $this->appendLog(['phase' => 'rollback-failed', 'database' => $database,
+                'backup' => $backupDatabase, 'tables' => $backupTables]);
+            throw $exception;
         }
 
         $this->driver->dropDatabase($backupDatabase);
