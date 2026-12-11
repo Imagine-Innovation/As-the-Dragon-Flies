@@ -115,6 +115,7 @@ class MySQLDriver implements DriverInterface
 
     const SECONDS_TO_PICO = 1000 * 1000 * 1000 * 1000;
     const MILLI_SECONDS_TO_PICO = 1000 * 1000 * 1000;
+    const MAX_PICO_SECONDS = 9000000000000000000;
 
     /**
      * Returns the last known real SQL query for a given digest.
@@ -194,7 +195,11 @@ class MySQLDriver implements DriverInterface
         $schemaName = $db->getSchema()->defaultSchema ?? 'dnd';
         // TIMER_START is in picoseconds since the server started: only consider statements
         // started within the observation window (0 if the engine started within that window).
-        $timerStartFrom = max($serverUptimeSeconds - $observationWindow, 0) * self::SECONDS_TO_PICO;
+        // Cap the cutoff so it stays inside the picosecond timer's range: the timer counter
+        // saturates after ~213 days of uptime, and 9e6 s * SECONDS_TO_PICO is the largest
+        // product that still fits a PHP int.
+        $cutoffSeconds = min(max($serverUptimeSeconds - $observationWindow, 0), 9000000);
+        $timerStartFrom = $cutoffSeconds * self::SECONDS_TO_PICO;
 
         Yii::debug("getStatementHistory - serverUptimeSeconds=$serverUptimeSeconds, schemaName=$schemaName, timerStartFrom=$timerStartFrom");
 
@@ -233,13 +238,16 @@ class MySQLDriver implements DriverInterface
             $hash = is_string($statement['hash']) ? (string) $statement['hash'] : '';
             $sql = $this->getLastQueryByDigest($hash);
             $lastStart = $statement['last_start'];
+            // TIMER_START saturates at the timer's maximum on long uptimes and can exceed
+            // PHP's int range: compare as float and clamp instead of casting directly.
+            $lastSeen = is_numeric($lastStart) ? (int) min((float) $lastStart, (float) self::MAX_PICO_SECONDS) : 0;
             if ($sql) {
                 $dbMonitor[] = [
                     'sql_text' => $sql,
                     'hash' => $hash,
                     'avg_runtime_ms' => $statement['avg_runtime_ms'],
                     'calls_last_hour' => $statement['count'],
-                    'last_seen' => is_numeric($lastStart) ? (int) $lastStart : 0,
+                    'last_seen' => $lastSeen,
                 ];
             }
         }
