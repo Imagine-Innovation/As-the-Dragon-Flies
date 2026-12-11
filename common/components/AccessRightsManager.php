@@ -8,6 +8,7 @@ use RuntimeException;
 use Yii;
 use yii\base\Component;
 use yii\db\ActiveQuery;
+use yii\db\Exception as DbException;
 use yii\web\Controller;
 
 /** @template T of \yii\web\Controller */
@@ -174,6 +175,10 @@ class AccessRightsManager extends Component
     }
 
     /**
+     * Counts an access to the given route and action. When a concurrent
+     * request inserts the same row after the COUNT, the duplicate-key insert
+     * falls back to updating the existing row instead of failing.
+     *
      *
      * @param string $application
      * @param string $route
@@ -194,13 +199,21 @@ class AccessRightsManager extends Component
                 )->queryScalar();
 
         $currentSQLParam[':lastCall'] = time();
+        $updateSQLStatement = 'UPDATE `access_count` SET `calls`=`calls`+1, last_call=:lastCall WHERE `application` = :application AND `route` = :route AND `action` = :action';
         if ($count > 0) {
-            $sqlStatement = 'UPDATE `access_count` SET `calls`=`calls`+1, last_call=:lastCall WHERE `application` = :application AND `route` = :route AND `action` = :action';
+            $sqlStatement = $updateSQLStatement;
         } else {
             $sqlStatement = 'INSERT INTO `access_count`(`calls`, `application`, `route`, `action`, `last_call`) VALUES (1, :application, :route, :action, :lastCall)';
         }
 
-        $rowsAffected = (int) Yii::$app->db->createCommand($sqlStatement, $currentSQLParam)->execute();
+        try {
+            $rowsAffected = (int) Yii::$app->db->createCommand($sqlStatement, $currentSQLParam)->execute();
+        } catch (DbException $exception) {
+            if (strpos($exception->getMessage(), 'Duplicate entry') === false) {
+                throw $exception;
+            }
+            $rowsAffected = (int) Yii::$app->db->createCommand($updateSQLStatement, $currentSQLParam)->execute();
+        }
 
         return $rowsAffected > 0;
     }

@@ -46,7 +46,8 @@ class DbRestoreManager extends Component
     /**
      * Creates a shadow backup database holding a full copy of every base
      * table of the current database, and logs the table names and record
-     * counts of the backup.
+     * counts of the backup. A partially created backup is dropped before the
+     * exception propagates.
      *
      * @return string the name of the backup database
      * @throws RuntimeException when the backup cannot be created
@@ -57,23 +58,44 @@ class DbRestoreManager extends Component
         $backupDatabase = $this->buildBackupDatabaseName($database);
         $this->driver->createDatabase($backupDatabase);
 
-        $this->driver->disableForeignKeyChecks();
         try {
-            foreach ($this->driver->getTableNames($database) as $table) {
-                $this->driver->copyTable($database, $backupDatabase, $table);
+            $this->driver->disableForeignKeyChecks();
+            try {
+                foreach ($this->driver->getTableNames($database) as $table) {
+                    $this->driver->copyTable($database, $backupDatabase, $table);
+                }
+            } finally {
+                $this->driver->enableForeignKeyChecks();
             }
-        } finally {
-            $this->driver->enableForeignKeyChecks();
+
+            $this->appendLog([
+                'phase' => 'backup',
+                'database' => $database,
+                'backup' => $backupDatabase,
+                'tables' => $this->driver->getTableCounts($backupDatabase),
+            ]);
+        } catch (Throwable $exception) {
+            $this->dropPartialBackup($backupDatabase);
+            throw $exception;
         }
 
-        $this->appendLog([
-            'phase' => 'backup',
-            'database' => $database,
-            'backup' => $backupDatabase,
-            'tables' => $this->driver->getTableCounts($backupDatabase),
-        ]);
-
         return $backupDatabase;
+    }
+
+    /**
+     * Drops a partially created backup database, best effort: a drop failure
+     * is logged and never masks the exception being propagated.
+     *
+     * @param string $backupDatabase name of the partial backup database
+     */
+    private function dropPartialBackup(string $backupDatabase): void
+    {
+        try {
+            $this->driver->dropDatabase($backupDatabase);
+        } catch (Throwable $dropException) {
+            Yii::warning("Failed to drop the partial backup {$backupDatabase}: "
+                . $dropException->getMessage());
+        }
     }
 
     /**

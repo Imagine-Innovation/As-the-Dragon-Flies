@@ -253,7 +253,8 @@ class SiteController extends Controller
     }
 
     /**
-     * Keeps the restored database and drops the pre-reset backup.
+     * Keeps the restored database and drops the pre-reset backup, holding the
+     * restore mutex so the drop cannot interleave with another restore.
      *
      * @return Response
      */
@@ -265,22 +266,33 @@ class SiteController extends Controller
         }
 
         $backupDatabase = $state['backupDatabase'];
+
+        $manager = new DbRestoreManager();
+        if (!$manager->acquireLock()) {
+            Yii::$app->session->setFlash('error', 'A database restore is already in progress. Try again later.');
+            return $this->goHome();
+        }
+
         Yii::$app->session->remove('dbRestoreState');
 
         try {
-            (new DbRestoreManager())->dropBackup($backupDatabase);
+            $manager->dropBackup($backupDatabase);
             Yii::$app->session->setFlash('success', "Restored database kept, backup {$backupDatabase} dropped.");
         } catch (Throwable $exception) {
             Yii::error('Backup drop failed: ' . $exception->getMessage());
             Yii::$app->session->setFlash('warning', "Restored database kept, but dropping backup "
                 . "{$backupDatabase} failed: {$exception->getMessage()}");
+        } finally {
+            $manager->releaseLock();
         }
 
         return $this->goHome();
     }
 
     /**
-     * Drops the restored database and restores the pre-reset backup.
+     * Drops the restored database and restores the pre-reset backup, holding
+     * the restore mutex so the rollback cannot interleave with another
+     * restore.
      *
      * @return Response
      */
@@ -292,16 +304,25 @@ class SiteController extends Controller
         }
 
         $backupDatabase = $state['backupDatabase'];
+
+        $manager = new DbRestoreManager();
+        if (!$manager->acquireLock()) {
+            Yii::$app->session->setFlash('error', 'A database restore is already in progress. Try again later.');
+            return $this->goHome();
+        }
+
         Yii::$app->session->remove('dbRestoreState');
 
         try {
-            (new DbRestoreManager())->restoreBackup($backupDatabase);
+            $manager->restoreBackup($backupDatabase);
             Yii::$app->session->setFlash('warning', "Database rolled back to the pre-reset backup, "
                 . "backup {$backupDatabase} removed.");
         } catch (Throwable $exception) {
             Yii::error('Database rollback failed: ' . $exception->getMessage());
             Yii::$app->session->setFlash('error', 'Database rollback failed: ' . $exception->getMessage()
                 . " Backup {$backupDatabase} was kept.");
+        } finally {
+            $manager->releaseLock();
         }
 
         return $this->goHome();
