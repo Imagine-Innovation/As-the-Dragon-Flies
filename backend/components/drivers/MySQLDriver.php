@@ -195,13 +195,11 @@ class MySQLDriver implements DriverInterface
         $schemaName = $db->getSchema()->defaultSchema ?? 'dnd';
         // TIMER_START is in picoseconds since the server started: only consider statements
         // started within the observation window (0 if the engine started within that window).
-        // Cap the cutoff so it stays inside the picosecond timer's range: the timer counter
-        // saturates after ~213 days of uptime, and 9e6 s * SECONDS_TO_PICO is the largest
-        // product that still fits a PHP int.
-        $cutoffSeconds = min(max($serverUptimeSeconds - $observationWindow, 0), 9000000);
-        $timerStartFrom = $cutoffSeconds * self::SECONDS_TO_PICO;
+        // The cutoff is converted to picoseconds in SQL: doing it in PHP would overflow
+        // PHP's int range on uptimes beyond ~104 days and lose the exact cutoff.
+        $cutoffSeconds = max($serverUptimeSeconds - $observationWindow, 0);
 
-        Yii::debug("getStatementHistory - serverUptimeSeconds=$serverUptimeSeconds, schemaName=$schemaName, timerStartFrom=$timerStartFrom");
+        Yii::debug("getStatementHistory - serverUptimeSeconds=$serverUptimeSeconds, schemaName=$schemaName, cutoffSeconds=$cutoffSeconds");
 
         $sqlStatement = "SELECT "
                 . "AVG(TIMER_WAIT)/" . self::MILLI_SECONDS_TO_PICO . "  AS avg_runtime_ms, "
@@ -214,7 +212,7 @@ class MySQLDriver implements DriverInterface
                 . "AND SQL_TEXT not like '%performance_schema%' "
                 . "AND SQL_TEXT not like '%information_schema%' "
                 . "AND EVENT_NAME in ('statement/sql/select', 'statement/sql/update', 'statement/sql/insert', 'statement/sql/delete') "
-                . "AND TIMER_START > {$timerStartFrom}
+                . "AND TIMER_START > GREATEST($cutoffSeconds, 0) * " . self::SECONDS_TO_PICO . "
                 GROUP BY DIGEST";
 
         return $db->createCommand($sqlStatement)->queryAll();
