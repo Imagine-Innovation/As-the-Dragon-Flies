@@ -116,7 +116,7 @@ final class SqlDumpSplitter
     }
 
     /**
-     * @return int index right after the closing `*/`, or the end of input
+     * @return int index right after the end of the comment, or the end of input
      */
     private static function blockCommentEnd(string $sql, int $i, int $length): int
     {
