@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace backend\components;
 
+use backend\components\drivers\DriverInterface;
 use backend\helpers\SqlDumpHelper;
 use RuntimeException;
 use Throwable;
@@ -14,19 +15,33 @@ use yii\db\Connection;
 /**
  * Restores the current database from the SQL dump stored at the project root,
  * with a shadow-database backup, a table/record-count log and a verification
- * step allowing a rollback to the pre-reset state.
+ * step allowing a rollback to the pre-reset state. All RDBMS-specific
+ * operations are delegated to the database driver.
  */
 class DbRestoreManager extends Component
 {
 
-    public const DEFAULT_CHARSET = 'utf8mb4';
-    public const DEFAULT_COLLATION = 'utf8mb4_unicode_ci';
     public const DUMP_ALIAS = '@app/../db.sql';
     public const LOG_FILE_ALIAS = '@runtime/db-restore.log';
-    public const LOCK_NAME = 'db_restore';
-    private const BACKUP_SUFFIX_FORMAT = '_backup_';
-    private const DATABASE_NAME_MAX_LENGTH = 64;
-    private const DATABASE_NAME_PATTERN = '/^[A-Za-z0-9_]+$/';
+
+    private DriverInterface $driver;
+
+    /**
+     * Selects the database driver matching the application connection.
+     *
+     * @param array<string, mixed> $config
+     * @throws \InvalidArgumentException when the connection driver is not supported
+     */
+    public function __construct(array $config = [])
+    {
+        parent::__construct($config);
+
+        $rdbms = Yii::$app->db->getDriverName();
+        $this->driver = match ($rdbms) {
+            'mysql' => new drivers\MySQLDriver(),
+            default => throw new \InvalidArgumentException("Unknown DB engine: $rdbms"),
+        };
+    }
 
     /**
      * Creates a shadow backup database holding a full copy of every base
@@ -38,54 +53,27 @@ class DbRestoreManager extends Component
      */
     public function backupCurrentDatabase(): string
     {
-        $db = $this->connection();
-        $database = $this->getCurrentDatabase($db);
+        $database = $this->driver->getCurrentDatabase();
         $backupDatabase = $this->buildBackupDatabaseName($database);
-        $this->createDatabase($backupDatabase);
+        $this->driver->createDatabase($backupDatabase);
 
-        $db->createCommand('SET FOREIGN_KEY_CHECKS=0')->execute();
+        $this->driver->disableForeignKeyChecks();
         try {
-            foreach ($this->getTableNames($database) as $table) {
-                $this->copyTable($database, $backupDatabase, $table);
+            foreach ($this->driver->getTableNames($database) as $table) {
+                $this->driver->copyTable($database, $backupDatabase, $table);
             }
         } finally {
-            $db->createCommand('SET FOREIGN_KEY_CHECKS=1')->execute();
+            $this->driver->enableForeignKeyChecks();
         }
 
         $this->appendLog([
             'phase' => 'backup',
             'database' => $database,
             'backup' => $backupDatabase,
-            'tables' => $this->getTableCounts($backupDatabase),
+            'tables' => $this->driver->getTableCounts($backupDatabase),
         ]);
 
         return $backupDatabase;
-    }
-
-    /**
-     * Acquires the restore mutex, so two concurrent resets cannot interleave
-     * their statements. The lock is held by the database session until
-     * released (or the connection closes).
-     *
-     * @return bool true when the lock was acquired, false when a restore is already running
-     */
-    public function acquireLock(): bool
-    {
-        $result = $this->connection()
-            ->createCommand("SELECT GET_LOCK('" . self::LOCK_NAME . "', 0)")
-            ->queryScalar();
-
-        return $result === 1 || $result === '1';
-    }
-
-    /**
-     * Releases the restore mutex acquired by [[acquireLock()]].
-     */
-    public function releaseLock(): void
-    {
-        $this->connection()
-            ->createCommand("SELECT RELEASE_LOCK('" . self::LOCK_NAME . "')")
-            ->queryScalar();
     }
 
     /**
@@ -111,13 +99,13 @@ class DbRestoreManager extends Component
             throw new RuntimeException("The SQL dump file contains no executable statements: {$path}");
         }
 
-        $db = $this->connection();
-        $database = $this->getCurrentDatabase($db);
+        $db = Yii::$app->db;
+        $database = $this->driver->getCurrentDatabase();
 
         try {
-            $this->dropDatabase($database);
-            $this->createDatabase($database);
-            $db->createCommand("USE {$this->quote($database)}")->execute();
+            $this->driver->dropDatabase($database);
+            $this->driver->createDatabase($database);
+            $this->driver->useDatabase($database);
             $count = $this->executeStatements($db, $statements);
         } catch (Throwable $exception) {
             $db->close();
@@ -133,32 +121,6 @@ class DbRestoreManager extends Component
     }
 
     /**
-     * @param Connection $db the database connection
-     * @param list<string> $statements statements to execute, in file order
-     * @return int number of statements executed
-     * @throws RuntimeException when a statement fails
-     */
-    private function executeStatements(Connection $db, array $statements): int
-    {
-        $count = 0;
-
-        foreach ($statements as $index => $statement) {
-            try {
-                $db->createCommand($statement)->execute();
-            } catch (Throwable $exception) {
-                throw new RuntimeException(
-                    "Failed to execute dump statement #" . ($index + 1) . ': ' . $exception->getMessage(),
-                    0,
-                    $exception
-                );
-            }
-            $count++;
-        }
-
-        return $count;
-    }
-
-    /**
      * Compares the tables restored from the dump against the pre-reset
      * backup: tables missing from the new database, and tables that had rows
      * before the reset and are now empty.
@@ -168,8 +130,8 @@ class DbRestoreManager extends Component
      */
     public function verifyRestore(array $expectedCounts): array
     {
-        $database = $this->getCurrentDatabase($this->connection());
-        $restoredCounts = $this->getTableCounts($database);
+        $database = $this->driver->getCurrentDatabase();
+        $restoredCounts = $this->driver->getTableCounts($database);
         $comparison = self::compareTables($expectedCounts, $restoredCounts);
 
         $this->appendLog(['phase' => 'verify', 'database' => $database] + $comparison);
@@ -225,20 +187,19 @@ class DbRestoreManager extends Component
      */
     public function restoreBackup(string $backupDatabase): void
     {
-        $db = $this->connection();
-        $database = $this->getCurrentDatabase($db);
-        $backupTables = $this->getTableNames($backupDatabase);
+        $db = Yii::$app->db;
+        $database = $this->driver->getCurrentDatabase();
+        $backupTables = $this->driver->getTableNames($backupDatabase);
 
-        $this->dropDatabase($database);
-        $this->createDatabase($database);
-        $db->createCommand("USE {$this->quote($database)}")->execute();
+        $this->driver->dropDatabase($database);
+        $this->driver->createDatabase($database);
+        $this->driver->useDatabase($database);
 
         foreach ($backupTables as $table) {
-            $db->createCommand("RENAME TABLE {$this->qualified($backupDatabase, $table)}"
-                . " TO {$this->qualified($database, $table)}")->execute();
+            $this->driver->moveTable($backupDatabase, $database, $table);
         }
 
-        $this->dropDatabase($backupDatabase);
+        $this->driver->dropDatabase($backupDatabase);
 
         $this->appendLog(['phase' => 'rollback', 'database' => $database, 'backup' => $backupDatabase,
             'tables' => $backupTables]);
@@ -254,8 +215,35 @@ class DbRestoreManager extends Component
      */
     public function dropBackup(string $backupDatabase): void
     {
-        $this->dropDatabase($backupDatabase);
+        $this->driver->dropDatabase($backupDatabase);
         $this->appendLog(['phase' => 'backup-dropped', 'backup' => $backupDatabase]);
+    }
+
+    /**
+     * Acquires the restore mutex held by the driver session.
+     *
+     * @return bool true when the lock was acquired, false when a restore is already running
+     */
+    public function acquireLock(): bool
+    {
+        return $this->driver->acquireLock();
+    }
+
+    /**
+     * Releases the restore mutex acquired by [[acquireLock()]].
+     */
+    public function releaseLock(): void
+    {
+        $this->driver->releaseLock();
+    }
+
+    /**
+     * @param string $database name of the database to inspect
+     * @return array<string, int> table names and record counts, alphabetically sorted
+     */
+    public function getTableCounts(string $database): array
+    {
+        return $this->driver->getTableCounts($database);
     }
 
     /**
@@ -267,28 +255,8 @@ class DbRestoreManager extends Component
     }
 
     /**
-     * @param string $database name of the database to inspect
-     * @return array<string, int> table names and record counts, alphabetically sorted
-     */
-    public function getTableCounts(string $database): array
-    {
-        $counts = [];
-
-        foreach ($this->getTableNames($database) as $table) {
-            $result = $this->connection()
-                ->createCommand("SELECT COUNT(*) FROM {$this->qualified($database, $table)}")
-                ->queryScalar();
-            $counts[$table] = is_int($result) ? $result : (int) $result;
-        }
-
-        ksort($counts);
-
-        return $counts;
-    }
-
-    /**
      * Builds the backup database name: the current name truncated to fit the
-     * MySQL 64-character limit, plus a `_backup_YYYYMMDD_HHMMSS` suffix.
+     * 64-character limit, plus a `_backup_YYYYMMDD_HHMMSS` suffix.
      *
      * @param string $database name of the current database
      * @return string the backup database name
@@ -296,133 +264,36 @@ class DbRestoreManager extends Component
     private function buildBackupDatabaseName(string $database): string
     {
         $suffix = date('Ymd_His');
-        $maxLength = self::DATABASE_NAME_MAX_LENGTH - strlen(self::BACKUP_SUFFIX_FORMAT) - strlen($suffix);
+        $suffixLength = strlen('_backup_') + strlen($suffix);
+        $maxLength = 64 - $suffixLength;
 
-        return substr($database, 0, $maxLength) . self::BACKUP_SUFFIX_FORMAT . $suffix;
-    }
-
-    /**
-     * Creates a database with the default charset and collation.
-     *
-     * @param string $database name of the database to create
-     */
-    private function createDatabase(string $database): void
-    {
-        $this->connection()->createCommand('CREATE DATABASE ' . $this->quote($database)
-            . ' CHARACTER SET ' . self::DEFAULT_CHARSET
-            . ' COLLATE ' . self::DEFAULT_COLLATION)->execute();
-    }
-
-    /**
-     * Drops a database if it exists.
-     *
-     * @param string $database name of the database to drop
-     */
-    private function dropDatabase(string $database): void
-    {
-        $this->connection()->createCommand('DROP DATABASE IF EXISTS ' . $this->quote($database))->execute();
-    }
-
-    /**
-     * Copies one table, structure and data, from a database into another.
-     * The structure is recreated from `SHOW CREATE TABLE` so that foreign-key
-     * definitions survive the backup (`CREATE TABLE ... LIKE` drops them).
-     *
-     * @param string $sourceDatabase name of the source database
-     * @param string $backupDatabase name of the target database
-     * @param string $table name of the table to copy
-     * @throws RuntimeException when the table definition cannot be read
-     */
-    private function copyTable(string $sourceDatabase, string $backupDatabase, string $table): void
-    {
-        $db = $this->connection();
-        $source = $this->qualified($sourceDatabase, $table);
-        $backup = $this->qualified($backupDatabase, $table);
-
-        $row = $db->createCommand("SHOW CREATE TABLE {$source}")->queryOne();
-        $definition = is_array($row) ? ($row['Create Table'] ?? null) : null;
-        $definition = is_string($definition) ? $definition : '';
-        $backupDefinition = preg_replace(
-            '/^CREATE TABLE\s+`[^`]+`/',
-            "CREATE TABLE {$backup}",
-            $definition,
-            1
-        );
-
-        if (!is_string($backupDefinition) || $backupDefinition === '') {
-            throw new RuntimeException("Unable to read the definition of table {$table}.");
-        }
-
-        $db->createCommand($backupDefinition)->execute();
-        $db->createCommand("INSERT INTO {$backup} SELECT * FROM {$source}")->execute();
-    }
-
-    /**
-     * @return list<string> base table names of the database, alphabetically sorted
-     */
-    private function getTableNames(string $database): array
-    {
-        $rows = $this->connection()
-            ->createCommand("SHOW FULL TABLES FROM {$this->quote($database)}"
-                . " WHERE Table_type = 'BASE TABLE'")
-            ->queryColumn();
-
-        $names = [];
-        foreach ($rows as $row) {
-            if (is_string($row)) {
-                $names[] = $row;
-            }
-        }
-        sort($names);
-
-        return $names;
-    }
-
-    /**
-     * @param string $database name of the database
-     * @param string $table name of the table
-     * @return string the backtick-qualified `database`.`table` identifier
-     */
-    private function qualified(string $database, string $table): string
-    {
-        return $this->quote($database) . '.' . $this->quote($table);
-    }
-
-    /**
-     * @param string $identifier a database or table name
-     * @return string the backtick-quoted identifier, inner backticks doubled
-     */
-    private function quote(string $identifier): string
-    {
-        return '`' . str_replace('`', '``', $identifier) . '`';
+        return substr($database, 0, $maxLength) . '_backup_' . $suffix;
     }
 
     /**
      * @param Connection $db the database connection
-     * @return string the current database name
-     * @throws RuntimeException when the connection has no current database,
-     * or its name is not a plain identifier
+     * @param list<string> $statements statements to execute, in file order
+     * @return int number of statements executed
+     * @throws RuntimeException when a statement fails
      */
-    private function getCurrentDatabase(Connection $db): string
+    private function executeStatements(Connection $db, array $statements): int
     {
-        $result = $db->createCommand('SELECT DATABASE()')->queryScalar();
-        $database = is_string($result) ? $result : '';
+        $count = 0;
 
-        if ($database === ''
-            || preg_match(self::DATABASE_NAME_PATTERN, $database) !== 1
-        ) {
-            throw new RuntimeException("Invalid current database name: {$database}");
+        foreach ($statements as $index => $statement) {
+            try {
+                $db->createCommand($statement)->execute();
+            } catch (Throwable $exception) {
+                throw new RuntimeException(
+                    "Failed to execute dump statement #" . ($index + 1) . ': ' . $exception->getMessage(),
+                    0,
+                    $exception
+                );
+            }
+            $count++;
         }
 
-        return $database;
-    }
-
-    /**
-     * @return Connection the application database connection
-     */
-    private function connection(): Connection
-    {
-        return Yii::$app->db;
+        return $count;
     }
 
     /**

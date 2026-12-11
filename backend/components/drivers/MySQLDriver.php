@@ -4,6 +4,7 @@ namespace backend\components\drivers;
 
 use backend\components\drivers\DriverInterface;
 use backend\models\DbMonitor;
+use RuntimeException;
 use Yii;
 
 /**
@@ -115,6 +116,214 @@ class MySQLDriver implements DriverInterface
 
     const SECONDS_TO_PICO = 1000 * 1000 * 1000 * 1000;
     const MILLI_SECONDS_TO_PICO = 1000 * 1000 * 1000;
+
+    public const DEFAULT_CHARSET = 'utf8mb4';
+    public const DEFAULT_COLLATION = 'utf8mb4_unicode_ci';
+    private const LOCK_NAME = 'db_restore';
+    private const DATABASE_NAME_PATTERN = '/^[A-Za-z0-9_]+$/';
+
+    /**
+     * Returns the name of the database the connection is currently using.
+     *
+     * @return string the current database name
+     * @throws RuntimeException when the name cannot be determined or is not a plain identifier
+     */
+    public function getCurrentDatabase(): string
+    {
+        $result = Yii::$app->db->createCommand('SELECT DATABASE()')->queryScalar();
+        $database = is_string($result) ? $result : '';
+
+        if ($database === ''
+            || preg_match(self::DATABASE_NAME_PATTERN, $database) !== 1
+        ) {
+            throw new RuntimeException("Invalid current database name: {$database}");
+        }
+
+        return $database;
+    }
+
+    /**
+     * Makes the connection use the given database as its default one.
+     *
+     * @param string $database name of the database
+     */
+    public function useDatabase(string $database): void
+    {
+        Yii::$app->db->createCommand('USE ' . $this->quote($database))->execute();
+    }
+
+    /**
+     * Creates a database with the driver default charset and collation.
+     *
+     * @param string $database name of the database to create
+     */
+    public function createDatabase(string $database): void
+    {
+        Yii::$app->db->createCommand('CREATE DATABASE ' . $this->quote($database)
+            . ' CHARACTER SET ' . self::DEFAULT_CHARSET
+            . ' COLLATE ' . self::DEFAULT_COLLATION)->execute();
+    }
+
+    /**
+     * Drops a database if it exists.
+     *
+     * @param string $database name of the database to drop
+     */
+    public function dropDatabase(string $database): void
+    {
+        Yii::$app->db->createCommand('DROP DATABASE IF EXISTS ' . $this->quote($database))->execute();
+    }
+
+    /**
+     * @param string $database name of the database to inspect
+     * @return list<string> base table names, alphabetically sorted
+     */
+    public function getTableNames(string $database): array
+    {
+        $rows = Yii::$app->db
+            ->createCommand("SHOW FULL TABLES FROM {$this->quote($database)}"
+                . " WHERE Table_type = 'BASE TABLE'")
+            ->queryColumn();
+
+        $names = [];
+        foreach ($rows as $row) {
+            if (is_string($row)) {
+                $names[] = $row;
+            }
+        }
+        sort($names);
+
+        return $names;
+    }
+
+    /**
+     * @param string $database name of the database to inspect
+     * @return array<string, int> table names and record counts, alphabetically sorted
+     */
+    public function getTableCounts(string $database): array
+    {
+        $counts = [];
+
+        foreach ($this->getTableNames($database) as $table) {
+            $result = Yii::$app->db
+                ->createCommand("SELECT COUNT(*) FROM {$this->qualified($database, $table)}")
+                ->queryScalar();
+            $counts[$table] = is_int($result) ? $result : (int) $result;
+        }
+
+        ksort($counts);
+
+        return $counts;
+    }
+
+    /**
+     * Copies one table, structure and data, from a database into another.
+     * The structure is recreated from `SHOW CREATE TABLE` so that foreign-key
+     * definitions survive the copy (`CREATE TABLE ... LIKE` drops them).
+     *
+     * @param string $sourceDatabase name of the source database
+     * @param string $targetDatabase name of the target database
+     * @param string $table name of the table to copy
+     * @throws RuntimeException when the table definition cannot be read
+     */
+    public function copyTable(string $sourceDatabase, string $targetDatabase, string $table): void
+    {
+        $source = $this->qualified($sourceDatabase, $table);
+        $target = $this->qualified($targetDatabase, $table);
+        $db = Yii::$app->db;
+
+        $row = $db->createCommand("SHOW CREATE TABLE {$source}")->queryOne();
+        $definition = is_array($row) ? ($row['Create Table'] ?? null) : null;
+        $definition = is_string($definition) ? $definition : '';
+        $targetDefinition = preg_replace(
+            '/^CREATE TABLE\s+`[^`]+`/',
+            "CREATE TABLE {$target}",
+            $definition,
+            1
+        );
+
+        if (!is_string($targetDefinition) || $targetDefinition === '') {
+            throw new RuntimeException("Unable to read the definition of table {$table}.");
+        }
+
+        $db->createCommand($targetDefinition)->execute();
+        $db->createCommand("INSERT INTO {$target} SELECT * FROM {$source}")->execute();
+    }
+
+    /**
+     * Moves one table from a database into another, dropping it from the source.
+     *
+     * @param string $sourceDatabase name of the source database
+     * @param string $targetDatabase name of the target database
+     * @param string $table name of the table to move
+     */
+    public function moveTable(string $sourceDatabase, string $targetDatabase, string $table): void
+    {
+        Yii::$app->db->createCommand('RENAME TABLE '
+            . $this->qualified($sourceDatabase, $table)
+            . ' TO ' . $this->qualified($targetDatabase, $table))->execute();
+    }
+
+    /**
+     * Suspends foreign-key enforcement on the connection, allowing tables to
+     * be created in an order that ignores their dependencies.
+     */
+    public function disableForeignKeyChecks(): void
+    {
+        Yii::$app->db->createCommand('SET FOREIGN_KEY_CHECKS=0')->execute();
+    }
+
+    /**
+     * Restores foreign-key enforcement on the connection.
+     */
+    public function enableForeignKeyChecks(): void
+    {
+        Yii::$app->db->createCommand('SET FOREIGN_KEY_CHECKS=1')->execute();
+    }
+
+    /**
+     * Acquires the database-restore mutex, so two concurrent restores cannot
+     * interleave their statements.
+     *
+     * @return bool true when the lock was acquired, false when already held
+     */
+    public function acquireLock(): bool
+    {
+        $result = Yii::$app->db
+            ->createCommand("SELECT GET_LOCK('" . self::LOCK_NAME . "', 0)")
+            ->queryScalar();
+
+        return $result === 1 || $result === '1';
+    }
+
+    /**
+     * Releases the database-restore mutex acquired by [[acquireLock()]].
+     */
+    public function releaseLock(): void
+    {
+        Yii::$app->db
+            ->createCommand("SELECT RELEASE_LOCK('" . self::LOCK_NAME . "')")
+            ->queryScalar();
+    }
+
+    /**
+     * @param string $database name of the database
+     * @param string $table name of the table
+     * @return string the backtick-qualified `database`.`table` identifier
+     */
+    private function qualified(string $database, string $table): string
+    {
+        return $this->quote($database) . '.' . $this->quote($table);
+    }
+
+    /**
+     * @param string $identifier a database or table name
+     * @return string the backtick-quoted identifier, inner backticks doubled
+     */
+    private function quote(string $identifier): string
+    {
+        return '`' . str_replace('`', '``', $identifier) . '`';
+    }
 
     /**
      * Returns the last known real SQL query for a given digest.
