@@ -273,15 +273,14 @@ class SiteController extends Controller
             return $this->goHome();
         }
 
-        Yii::$app->session->remove('dbRestoreState');
-
         try {
             $manager->dropBackup($backupDatabase);
+            Yii::$app->session->remove('dbRestoreState');
             Yii::$app->session->setFlash('success', "Restored database kept, backup {$backupDatabase} dropped.");
         } catch (Throwable $exception) {
             Yii::error('Backup drop failed: ' . $exception->getMessage());
             Yii::$app->session->setFlash('warning', "Restored database kept, but dropping backup "
-                . "{$backupDatabase} failed: {$exception->getMessage()}");
+                . "{$backupDatabase} failed: {$exception->getMessage()}. The drop can be retried from the report.");
         } finally {
             $manager->releaseLock();
         }
@@ -311,16 +310,15 @@ class SiteController extends Controller
             return $this->goHome();
         }
 
-        Yii::$app->session->remove('dbRestoreState');
-
         try {
             $manager->restoreBackup($backupDatabase);
+            Yii::$app->session->remove('dbRestoreState');
             Yii::$app->session->setFlash('warning', "Database rolled back to the pre-reset backup, "
                 . "backup {$backupDatabase} removed.");
         } catch (Throwable $exception) {
             Yii::error('Database rollback failed: ' . $exception->getMessage());
             Yii::$app->session->setFlash('error', 'Database rollback failed: ' . $exception->getMessage()
-                . " Backup {$backupDatabase} was kept.");
+                . " The rollback can be retried from the report.");
         } finally {
             $manager->releaseLock();
         }

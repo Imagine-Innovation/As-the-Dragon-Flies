@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace backend\components\drivers;
 
 use backend\components\drivers\DriverInterface;
@@ -120,13 +122,14 @@ class MySQLDriver implements DriverInterface
     public const DEFAULT_CHARSET = 'utf8mb4';
     public const DEFAULT_COLLATION = 'utf8mb4_unicode_ci';
     private const LOCK_NAME = 'db_restore';
-    private const DATABASE_NAME_PATTERN = '/^[A-Za-z0-9_]+$/';
+    private const DATABASE_NAME_PATTERN = '/^[^`]+$/';
 
     /**
      * Returns the name of the database the connection is currently using.
      *
      * @return string the current database name
-     * @throws RuntimeException when the name cannot be determined or is not a plain identifier
+     * @throws RuntimeException when the name cannot be determined or is not a
+     * safely backtick-quotable identifier (empty or containing a backtick)
      */
     public function getCurrentDatabase(): string
     {
