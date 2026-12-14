@@ -101,8 +101,10 @@ class DbRestoreManager extends Component
 
     /**
      * Drops and recreates the current database, then executes every statement
-     * of the given dump file. The schema cache is flushed afterwards so the
-     * application immediately sees the restored structure.
+     * of the given dump file. The statements run on a dedicated non-persistent
+     * connection, so session settings changed by a failed import cannot leak
+     * into reused persistent connections. The schema cache is flushed
+     * afterwards so the application immediately sees the restored structure.
      *
      * @param string|null $dumpPath absolute path to the dump file, defaults to `db.sql` at the project root
      * @return int number of statements executed
@@ -129,7 +131,13 @@ class DbRestoreManager extends Component
             $this->driver->dropDatabase($database);
             $this->driver->createDatabase($database);
             $this->driver->useDatabase($database);
-            $count = $this->executeStatements($db, $statements);
+
+            $importDb = $this->driver->openImportConnection($database);
+            try {
+                $count = $this->executeStatements($importDb, $statements);
+            } finally {
+                $importDb->close();
+            }
         } catch (Throwable $exception) {
             $db->close();
             throw $exception;

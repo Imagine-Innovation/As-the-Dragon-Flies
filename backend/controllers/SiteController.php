@@ -166,8 +166,10 @@ class SiteController extends Controller
 
             return $this->response->redirect(['reset-db-report']);
         } catch (Throwable $exception) {
-            Yii::$app->session->remove('dbRestoreState');
             $rollbackError = $this->recoverFromFailure($manager, $backupDatabase, $phase);
+            if ($rollbackError === '') {
+                Yii::$app->session->remove('dbRestoreState');
+            }
             Yii::error('Database restore failed: ' . $exception->getMessage());
             Yii::$app->session->setFlash('error', 'Database restore failed: ' . $exception->getMessage()
                 . $rollbackError);

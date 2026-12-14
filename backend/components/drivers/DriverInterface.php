@@ -98,6 +98,17 @@ interface DriverInterface
     public function enableForeignKeyChecks(): void;
 
     /**
+     * Opens a dedicated non-persistent connection with the application
+     * credentials and selects the given database. Used to execute the dump,
+     * so session settings changed by a failed import are discarded with the
+     * connection instead of leaking into reused persistent connections.
+     *
+     * @param string $database name of the database to select
+     * @return \yii\db\Connection the opened import connection
+     */
+    public function openImportConnection(string $database): \yii\db\Connection;
+
+    /**
      * Acquires the database-restore mutex, so two concurrent restores cannot
      * interleave their statements.
      *

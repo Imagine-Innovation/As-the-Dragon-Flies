@@ -339,6 +339,34 @@ class MySQLDriver implements DriverInterface
      */
     private function createLockConnection(): Connection
     {
+        return $this->createConnection();
+    }
+
+    /**
+     * Opens a dedicated non-persistent connection with the application
+     * credentials and selects the given database. Used to execute the dump:
+     * session settings changed by a failed import are discarded with the
+     * connection instead of leaking into reused persistent connections.
+     *
+     * @param string $database name of the database to select
+     * @return Connection the opened import connection
+     */
+    public function openImportConnection(string $database): Connection
+    {
+        $connection = $this->createConnection();
+        $connection->createCommand('USE ' . $this->quote($database))->execute();
+
+        return $connection;
+    }
+
+    /**
+     * Opens a non-persistent connection with the same credentials as the
+     * shared application connection.
+     *
+     * @return Connection the opened connection
+     */
+    private function createConnection(): Connection
+    {
         $db = Yii::$app->db;
         $connection = new Connection([
             'dsn' => $db->dsn,
