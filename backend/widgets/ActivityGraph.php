@@ -113,7 +113,7 @@ class ActivityGraph extends Widget
         $max = 0;
 
         foreach ($data as $stat) {
-            foreach ($stat as $application => $count) {
+            foreach ($stat as $count) {
                 $max = max($max, $count);
             }
         }
@@ -277,8 +277,9 @@ class ActivityGraph extends Widget
     private function drawBezierLine(array $points, string $color): string
     {
         $d = "M {$points[0]['x']} {$points[0]['y']}";
+        $pointCount = count($points);
 
-        for ($i = 1; $i < count($points); $i++) {
+        for ($i = 1; $i < $pointCount; $i++) {
             $cx = ($points[$i - 1]['x'] + $points[$i]['x']) / 2;
             $d .= " C $cx {$points[$i - 1]['y']},
                        $cx {$points[$i]['y']},

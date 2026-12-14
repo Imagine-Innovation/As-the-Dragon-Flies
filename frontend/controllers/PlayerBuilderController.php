@@ -723,7 +723,6 @@ class PlayerBuilderController extends Controller
         if ($this->request->isPost) {
             $post = (array) $this->request->post();
             if ($playerBuilder->load($post) && $playerBuilder->save()) {
-                $playerId = $playerBuilder->id;
                 return $this->redirect(['update', 'id' => $playerBuilder->id]);
             }
         } else {

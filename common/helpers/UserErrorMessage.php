@@ -31,7 +31,7 @@ final class UserErrorMessage
         } else {
             Yii::$app->session->setFlash($errorLevel, $message);
 
-            $route[0] = $redirectRoute ?? 'site/index';
+            $route = [0 => $redirectRoute ?? 'site/index'];
             $controller->redirect($route);
         }
     }
