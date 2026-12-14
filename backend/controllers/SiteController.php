@@ -164,7 +164,7 @@ class SiteController extends Controller
 
             $this->persistRestoreState($backupDatabase, $statements, $verification);
 
-            return $this->response->redirect(['reset-db-report']);
+            return $this->response->redirect(['site/reset-db-report']);
         } catch (Throwable $exception) {
             $rollbackError = $this->recoverFromFailure($manager, $backupDatabase, $phase);
             if ($rollbackError === '') {
