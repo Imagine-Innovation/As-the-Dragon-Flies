@@ -201,8 +201,10 @@ class SiteController extends Controller
     }
 
     /**
-     * Best-effort recovery after a restore failure: an incomplete backup is
-     * dropped, a failed or unverifiable import is rolled back to the backup.
+     * Best-effort recovery after a restore failure: when the failure happened
+     * before the current database was dropped, the database is untouched and
+     * only the backup is deleted; an incomplete backup is dropped, a failed
+     * or unverifiable import is rolled back to the backup.
      *
      * @param DbRestoreManager $manager
      * @param string|null $backupDatabase name of the backup database, null when the backup never started
@@ -218,8 +220,10 @@ class SiteController extends Controller
             return '';
         }
 
+        $databaseUntouched = $phase === 'backup' || !$manager->isCurrentDatabaseDropped();
+
         try {
-            if ($phase === 'backup') {
+            if ($databaseUntouched) {
                 $manager->dropBackup($backupDatabase);
             } else {
                 $manager->restoreBackup($backupDatabase);
@@ -228,7 +232,9 @@ class SiteController extends Controller
             return ' Automatic rollback also failed: ' . $rollbackException->getMessage();
         }
 
-        return ' Database rolled back to the pre-reset backup.';
+        return $databaseUntouched
+            ? ' The database was not modified; the backup was deleted.'
+            : ' Database rolled back to the pre-reset backup.';
     }
 
     /**

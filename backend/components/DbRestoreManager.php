@@ -27,6 +27,11 @@ class DbRestoreManager extends Component
     private DriverInterface $driver;
 
     /**
+     * @var bool whether restoreFromDump() already dropped the current database
+     */
+    private bool $currentDatabaseDropped = false;
+
+    /**
      * Selects the database driver matching the application connection.
      *
      * @param array<string, mixed> $config
@@ -51,6 +56,18 @@ class DbRestoreManager extends Component
     public function getDriver(): DriverInterface
     {
         return $this->driver;
+    }
+
+    /**
+     * Returns whether restoreFromDump() reached the destructive step: the
+     * current database has been dropped and every later failure needs a
+     * rollback, while an earlier failure left the database untouched.
+     *
+     * @return bool whether the current database was dropped during the restore
+     */
+    public function isCurrentDatabaseDropped(): bool
+    {
+        return $this->currentDatabaseDropped;
     }
 
     /**
@@ -129,6 +146,7 @@ class DbRestoreManager extends Component
 
         try {
             $this->driver->dropDatabase($database);
+            $this->currentDatabaseDropped = true;
             $this->driver->createDatabase($database);
             $this->driver->useDatabase($database);
 
