@@ -136,7 +136,6 @@ class SiteController extends Controller
         }
 
         $backupDatabase = null;
-        $phase = 'backup';
 
         try {
             $backupDatabase = $manager->backupCurrentDatabase();
@@ -147,10 +146,8 @@ class SiteController extends Controller
                 'extra' => [],
             ]);
 
-            $phase = 'import';
             $statements = $manager->restoreFromDump();
 
-            $phase = 'verify';
             $verification = $manager->verifyRestore($expectedCounts);
 
             if ($verification['missing'] === [] && $verification['unexpectedlyEmpty'] === []) {
@@ -166,13 +163,13 @@ class SiteController extends Controller
 
             return $this->response->redirect(['site/reset-db-report']);
         } catch (Throwable $exception) {
-            $rollbackError = $this->recoverFromFailure($manager, $backupDatabase, $phase);
-            if ($rollbackError === '') {
+            $recovery = $this->recoverFromFailure($manager, $backupDatabase);
+            if ($recovery['ok']) {
                 Yii::$app->session->remove('dbRestoreState');
             }
             Yii::error('Database restore failed: ' . $exception->getMessage());
             Yii::$app->session->setFlash('error', 'Database restore failed: ' . $exception->getMessage()
-                . $rollbackError);
+                . $recovery['message']);
 
             return $this->goHome();
         } finally {
@@ -202,25 +199,25 @@ class SiteController extends Controller
 
     /**
      * Best-effort recovery after a restore failure: when the failure happened
-     * before the current database was dropped, the database is untouched and
-     * only the backup is deleted; an incomplete backup is dropped, a failed
-     * or unverifiable import is rolled back to the backup.
+     * before the current database drop was attempted, the database is
+     * untouched and only the backup is deleted; an incomplete backup is
+     * dropped, a failed or unverifiable import is rolled back to the backup.
      *
      * @param DbRestoreManager $manager
      * @param string|null $backupDatabase name of the backup database, null when the backup never started
-     * @param string $phase the phase the failure occurred in
-     * @return string an error suffix describing a rollback failure, empty on success
+     * @return array{ok: bool, message: string} ok is true when the recovery
+     * completed (or nothing needed recovery), message is the status suffix
+     * for the error flash
      */
     private function recoverFromFailure(
             DbRestoreManager $manager,
             ?string $backupDatabase,
-            string $phase,
-    ): string {
+    ): array {
         if ($backupDatabase === null) {
-            return '';
+            return ['ok' => true, 'message' => ''];
         }
 
-        $databaseUntouched = $phase === 'backup' || !$manager->isCurrentDatabaseDropped();
+        $databaseUntouched = !$manager->isCurrentDatabaseDropAttempted();
 
         try {
             if ($databaseUntouched) {
@@ -229,12 +226,16 @@ class SiteController extends Controller
                 $manager->restoreBackup($backupDatabase);
             }
         } catch (Throwable $rollbackException) {
-            return ' Automatic rollback also failed: ' . $rollbackException->getMessage();
+            return ['ok' => false,
+                'message' => ' Automatic rollback also failed: ' . $rollbackException->getMessage()];
         }
 
-        return $databaseUntouched
-            ? ' The database was not modified; the backup was deleted.'
-            : ' Database rolled back to the pre-reset backup.';
+        return [
+            'ok' => true,
+            'message' => $databaseUntouched
+                ? ' The database was not modified; the backup was deleted.'
+                : ' Database rolled back to the pre-reset backup.',
+        ];
     }
 
     /**
