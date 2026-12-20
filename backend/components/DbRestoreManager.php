@@ -27,9 +27,12 @@ class DbRestoreManager extends Component
     private DriverInterface $driver;
 
     /**
-     * @var bool whether restoreFromDump() already dropped the current database
+     * @var bool whether restoreFromDump() attempted to drop the current
+     * database: once attempted, a later failure is treated as potentially
+     * destructive even when the drop itself reported an error, because the
+     * server may have executed it before the failure surfaced
      */
-    private bool $currentDatabaseDropped = false;
+    private bool $currentDatabaseDropAttempted = false;
 
     /**
      * Selects the database driver matching the application connection.
@@ -59,15 +62,16 @@ class DbRestoreManager extends Component
     }
 
     /**
-     * Returns whether restoreFromDump() reached the destructive step: the
-     * current database has been dropped and every later failure needs a
-     * rollback, while an earlier failure left the database untouched.
+     * Returns whether restoreFromDump() attempted the destructive step: once
+     * the current database drop has been attempted, every later failure
+     * requires a rollback, while an earlier failure left the database
+     * untouched.
      *
-     * @return bool whether the current database was dropped during the restore
+     * @return bool whether the current database drop was attempted during the restore
      */
-    public function isCurrentDatabaseDropped(): bool
+    public function isCurrentDatabaseDropAttempted(): bool
     {
-        return $this->currentDatabaseDropped;
+        return $this->currentDatabaseDropAttempted;
     }
 
     /**
@@ -145,8 +149,8 @@ class DbRestoreManager extends Component
         $database = $this->driver->getCurrentDatabase();
 
         try {
+            $this->currentDatabaseDropAttempted = true;
             $this->driver->dropDatabase($database);
-            $this->currentDatabaseDropped = true;
             $this->driver->createDatabase($database);
             $this->driver->useDatabase($database);
 
