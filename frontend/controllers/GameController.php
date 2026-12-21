@@ -68,17 +68,20 @@ class GameController extends Controller
      * with an empty mission context (empty hidden fields); the JS snippet checks
      * the quest status on page load and sends the browser to the quest summary.
      *
-     * @param string $uuid Quest UUID to view
+     * @param string|null $uuid Quest UUID to view
+     * @param int|null $id Quest ID (fallback for numeric-ID URLs)
      * @return string Rendered view page
      * @throws NotFoundHttpException if quest not found
      */
-    public function actionView(string $uuid): string
+    public function actionView(?string $uuid = null, ?int $id = null): string
     {
         $this->layout = 'game';
 
-        $quest = Quest::findOne(['uuid' => $uuid]);
+        $quest = $uuid !== null
+            ? Quest::findOne(['uuid' => $uuid])
+            : Quest::findOne(['id' => $id]);
         if ($quest === null) {
-            throw new NotFoundHttpException("The quest ({$uuid}) you are looking for does not exist.");
+            throw new NotFoundHttpException('The quest you are looking for does not exist.');
         }
         $nbPlayers = QuestPlayer::find()
                 ->where(['quest_id' => $quest->id])

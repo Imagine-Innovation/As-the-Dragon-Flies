@@ -312,11 +312,12 @@ class QuestController extends Controller
     /**
      *
      * @param string|null $uuid
+     * @param int|null $id Quest ID (fallback for numeric-ID URLs)
      * @return Response|null
      */
-    public function actionStart(?string $uuid): ?Response
+    public function actionStart(?string $uuid = null, ?int $id = null): ?Response
     {
-        $quest = $this->findModel($uuid);
+        $quest = $this->findModel($uuid ?? $id);
 
         $player = $quest->initiator;
 
@@ -437,12 +438,13 @@ class QuestController extends Controller
 
     /**
      *
-     * @param string $uuid
+     * @param string|null $uuid
+     * @param int|null $id Quest ID (fallback for numeric-ID URLs)
      * @return string
      */
-    public function actionTavern(string $uuid): string
+    public function actionTavern(?string $uuid = null, ?int $id = null): string
     {
-        $tavern = $this->findModel($uuid);
+        $tavern = $this->findModel($uuid ?? $id);
 
         ContextManager::updateQuestContext($tavern->id);
 
@@ -456,12 +458,13 @@ class QuestController extends Controller
      *
      * @param int|null $playerId
      * @param string|null $uuid
+     * @param int|null $id Quest ID (fallback for numeric-ID URLs)
      * @return Response|null
      */
-    public function actionQuit(?int $playerId, ?string $uuid): ?Response
+    public function actionQuit(?int $playerId, ?string $uuid = null, ?int $id = null): ?Response
     {
         $player = FindModelHelper::findPlayer(['id' => $playerId]);
-        $quest = $this->findModel($uuid);
+        $quest = $this->findModel($uuid ?? $id);
         $reason = 'Player decided to quit the quest';
         // Process player offboarding
         $tavernManager = new TavernManager(['quest' => $quest]);
@@ -486,11 +489,12 @@ class QuestController extends Controller
      * player to rejoin their active quest.
      *
      * @param string|null $uuid
+     * @param int|null $id Quest ID (fallback for numeric-ID URLs)
      * @return Response Redirect to tavern view or game view
      */
-    public function actionResume(?string $uuid = null): Response
+    public function actionResume(?string $uuid = null, ?int $id = null): Response
     {
-        $quest = $this->findModel($uuid);
+        $quest = $this->findModel($uuid ?? $id);
 
         if ($quest->status === AppStatus::PLAYING->value) {
             return $this->redirect(['game/view', 'uuid' => $quest->uuid]);
@@ -502,13 +506,14 @@ class QuestController extends Controller
     /**
      * Displays quest summary after game over
      *
-     * @param string $uuid Quest UUID
+     * @param string|null $uuid Quest UUID
+     * @param int|null $id Quest ID (fallback for numeric-ID URLs)
      * @return string
      * @throws NotFoundHttpException
      */
-    public function actionSummarize(string $uuid): string
+    public function actionSummarize(?string $uuid = null, ?int $id = null): string
     {
-        $quest = $this->findModel($uuid);
+        $quest = $this->findModel($uuid ?? $id);
         $questLogs = QuestLog::find()
                 ->where(['quest_id' => $quest->id])
                 ->with(['missionLog', 'chapterLog'])
@@ -545,10 +550,11 @@ class QuestController extends Controller
                         [':playerId' => $playerId]
                 );
 
-        if (is_string($uuid)) {
+        if (is_string($uuid) && !is_numeric($uuid)) {
             $query->where(['q.uuid' => $uuid]);
         } else {
-            $query->where(['q.id' => $uuid ?? Yii::$app->session->get('questId')]);
+            $questId = $uuid !== null ? (int) $uuid : Yii::$app->session->get('questId');
+            $query->where(['q.id' => $questId]);
         }
 
         $model = $query->one();
