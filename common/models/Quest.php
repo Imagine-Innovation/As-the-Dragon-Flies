@@ -4,6 +4,7 @@ namespace common\models;
 
 use common\components\AppStatus;
 use common\helpers\RichTextHelper;
+use common\helpers\Utilities;
 use common\models\Mission;
 use Yii;
 
@@ -11,6 +12,7 @@ use Yii;
  * This is the model class for table "quest".
  *
  * @property int $id Primary key
+ * @property string $uuid UUID
  * @property int $story_id Foreign key to “story” table
  * @property int|null $current_chapter_id Optional foreign key to “chapter” table
  * @property int|null $current_player_id Optional foreign key to “player” table
@@ -66,11 +68,11 @@ class Quest extends \yii\db\ActiveRecord
             [['language'], 'default', 'value' => 'en'],
             [['status'], 'default', 'value' => AppStatus::WAITING->value],
             [['created_at'], 'default', 'value' => 0],
-            [['story_id', 'name'], 'required'],
+            [['story_id', 'name', 'uuid'], 'required'],
             [['story_id', 'current_chapter_id', 'current_player_id', 'initiator_id', 'status', 'created_at', 'started_at', 'completed_at'], 'integer'],
             [['description'], 'string'],
             [['description'], 'filter', 'filter' => [RichTextHelper::class, 'sanitizeMarkdownWithCache']],
-            [['name', 'image'], 'string', 'max' => 64],
+            [['name', 'image', 'uuid'], 'string', 'max' => 64],
             [['language'], 'string', 'max' => 8],
             [['story_id'], 'exist', 'skipOnError' => true, 'targetClass' => Story::class, 'targetAttribute' => ['story_id' => 'id']],
             [['current_chapter_id'], 'exist', 'skipOnError' => true, 'targetClass' => Chapter::class, 'targetAttribute' => ['current_chapter_id' => 'id']],
@@ -86,6 +88,7 @@ class Quest extends \yii\db\ActiveRecord
     {
         return [
             'id' => 'Primary key',
+            'uuid' => 'UUID',
             'story_id' => 'Foreign key to “story” table',
             'current_chapter_id' => 'Optional foreign key to “chapter” table',
             'current_player_id' => 'Optional foreign key to “player” table',
@@ -99,6 +102,17 @@ class Quest extends \yii\db\ActiveRecord
             'started_at' => 'Started at',
             'completed_at' => 'Completed at',
         ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function beforeValidate(): bool
+    {
+        if ($this->isNewRecord && empty($this->uuid)) {
+            $this->uuid = Utilities::uuid7();
+        }
+        return parent::beforeValidate();
     }
 
     /**

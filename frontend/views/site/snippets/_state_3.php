@@ -29,7 +29,7 @@ $storyRoot = WebResourcesHelper::storyRootPath($quest->story_id);
                 Yii::t('app/lobby', 'Jump back into the action!'),
             ],
             'button' => [
-                'url' => Url::toRoute(['quest/resume', 'id' => $quest->id]),
+                'url' => Url::toRoute(['quest/resume', 'uuid' => $quest->uuid]),
                 'icon' => 'dnd-tower"',
                 'style' => 'text-decoration mt-auto',
                 'tooltip' => null,

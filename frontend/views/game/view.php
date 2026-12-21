@@ -22,6 +22,7 @@ $isCurrentPlayer = ($currentQuestProgress?->current_player_id === $playerId);
     Hidden div to embeb utility tags for PHP/JS communication
     <input type="hidden" id="hiddenStoryId" value="<?= $quest->story_id ?>" />
     <input type="hidden" id="hiddenQuestId" value="<?= $quest->id ?>" />
+    <input type="hidden" id="hiddenQuestUuid" value="<?= $quest->uuid ?>" />
     <input type="hidden" id="hiddenQuestProgressId" value="<?= $currentQuestProgress?->id ?>" />
     <input type="hidden" id="hiddenQuestMissionId" value="<?= $currentQuestProgress?->mission_id ?>" />
     <input type="hidden" id="hiddenCurrentPlayerId" value="<?= $currentPlayer?->id ?>" />

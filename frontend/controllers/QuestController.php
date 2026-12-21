@@ -158,7 +158,7 @@ class QuestController extends Controller
         /** @phpstan-ignore-next-line */
         $success = $this->createEvent('player-joining', $player, $tavern);
         if ($success) {
-            return $this->redirect(['tavern', 'id' => $tavern->id]);
+            return $this->redirect(['tavern', 'uuid' => $tavern->uuid]);
         }
         UserErrorMessage::throw($this, 'error', 'Could not trigger event', self::DEFAULT_REDIRECT);
         return null;
@@ -311,12 +311,12 @@ class QuestController extends Controller
 
     /**
      *
-     * @param int|null $id
+     * @param string|null $uuid
      * @return Response|null
      */
-    public function actionStart(?int $id): ?Response
+    public function actionStart(?string $uuid = null): ?Response
     {
-        $quest = $this->findModel($id);
+        $quest = $this->findModel($uuid);
 
         $player = $quest->initiator;
 
@@ -330,7 +330,7 @@ class QuestController extends Controller
 
         $eventCreated = $this->createEvent('quest-starting', $player, $quest);
         if ($eventCreated) {
-            return $this->redirect(['game/view', 'id' => $id]);
+            return $this->redirect(['game/view', 'uuid' => $quest->uuid]);
         }
         UserErrorMessage::throw($this, 'error', 'Could not trigger event', self::DEFAULT_REDIRECT);
         return null;
@@ -437,12 +437,12 @@ class QuestController extends Controller
 
     /**
      *
-     * @param int $id
+     * @param string|null $uuid
      * @return string
      */
-    public function actionTavern(int $id): string
+    public function actionTavern(?string $uuid = null): string
     {
-        $tavern = $this->findModel($id);
+        $tavern = $this->findModel($uuid);
 
         ContextManager::updateQuestContext($tavern->id);
 
@@ -455,13 +455,13 @@ class QuestController extends Controller
     /**
      *
      * @param int|null $playerId
-     * @param int|null $id
+     * @param string|null $uuid
      * @return Response|null
      */
-    public function actionQuit(?int $playerId, ?int $id): ?Response
+    public function actionQuit(?int $playerId, ?string $uuid = null): ?Response
     {
         $player = FindModelHelper::findPlayer(['id' => $playerId]);
-        $quest = $this->findModel($id);
+        $quest = $this->findModel($uuid);
         $reason = 'Player decided to quit the quest';
         // Process player offboarding
         $tavernManager = new TavernManager(['quest' => $quest]);
@@ -485,32 +485,32 @@ class QuestController extends Controller
      * Validates current player and quest state before allowing
      * player to rejoin their active quest.
      *
-     * @param int|null $id
+     * @param string|null $uuid
      * @return Response Redirect to tavern view or game view
      */
-    public function actionResume(?int $id = null): Response
+    public function actionResume(?string $uuid = null): Response
     {
-        $quest = $this->findModel($id);
+        $quest = $this->findModel($uuid);
 
         if ($quest->status === AppStatus::PLAYING->value) {
-            return $this->redirect(['game/view', 'id' => $quest->id]);
+            return $this->redirect(['game/view', 'uuid' => $quest->uuid]);
         }
 
-        return $this->redirect(['tavern', 'id' => $quest->id]);
+        return $this->redirect(['tavern', 'uuid' => $quest->uuid]);
     }
 
     /**
      * Displays quest summary after game over
      *
-     * @param int $id Quest ID
+     * @param string|null $uuid Quest UUID
      * @return string
      * @throws NotFoundHttpException
      */
-    public function actionSummarize(int $id): string
+    public function actionSummarize(?string $uuid = null): string
     {
-        $quest = $this->findModel($id);
+        $quest = $this->findModel($uuid);
         $questLogs = QuestLog::find()
-                ->where(['quest_id' => $id])
+                ->where(['quest_id' => $quest->id])
                 ->with(['missionLog', 'chapterLog'])
                 ->orderBy('round ASC, id ASC')
                 ->all();
@@ -527,31 +527,38 @@ class QuestController extends Controller
      * Central method for quest lookup to maintain consistency
      * and proper error handling.
      *
-     * @param int $id Quest ID to find
+     * @param int|string|null $uuid Quest UUID (string) or ID (int) to find.
+     *                               Falls back to the session quest ID when null.
      * @return Quest Found quest model
      * @throws NotFoundHttpException if quest not found
      */
-    protected function findModel(?int $id = null): Quest
+    protected function findModel(int|string|null $uuid = null): Quest
     {
-        $questId = $id ?? Yii::$app->session->get('questId');
         $user = Yii::$app->user->identity;
         $playerId = $user->current_player_id ?? 0;
 
-        $model = Quest::find()
+        $query = Quest::find()
                 ->alias('q')
                 ->innerJoin(
                         'quest_player qp',
                         'qp.quest_id = q.id AND qp.player_id = :playerId',
                         [':playerId' => $playerId]
-                )
-                ->where(['q.id' => $questId])
-                ->one();
+                );
+
+        $isUuid = is_string($uuid) && !is_numeric($uuid);
+        $condition = $isUuid
+            ? ['q.uuid' => $uuid]
+            : ['q.id' => (int) ($uuid ?? Yii::$app->session->get('questId'))];
+        $query->where($condition);
+
+        $model = $query->one();
 
         if ($model !== null) {
             return $model;
         }
 
-        throw new NotFoundHttpException("The quest (id={$questId}) you are looking for does not exist.");
+        $identifier = $uuid ?? Yii::$app->session->get('questId');
+        throw new NotFoundHttpException("The quest ({$identifier}) you are looking for does not exist.");
     }
 
     /**

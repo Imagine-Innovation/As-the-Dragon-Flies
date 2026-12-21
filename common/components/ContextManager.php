@@ -125,6 +125,7 @@ class ContextManager extends Component
     {
         Yii::$app->session->set('inQuest', true);
         Yii::$app->session->set('questId', $quest->id);
+        Yii::$app->session->set('questUuid', $quest->uuid);
         Yii::$app->session->set('questName', $quest->name);
     }
 
@@ -136,6 +137,7 @@ class ContextManager extends Component
     {
         Yii::$app->session->set('inQuest', false);
         Yii::$app->session->set('questId', null);
+        Yii::$app->session->set('questUuid', null);
         Yii::$app->session->set('questName', null);
     }
 
@@ -180,6 +182,7 @@ class ContextManager extends Component
             'avatar' => Yii::$app->session->get('avatar'),
             'inQuest' => Yii::$app->session->get('inQuest'),
             'questId' => Yii::$app->session->get('questId'),
+            'questUuid' => Yii::$app->session->get('questUuid'),
             'questName' => Yii::$app->session->get('questName'),
         ];
     }

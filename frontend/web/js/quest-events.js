@@ -1,11 +1,12 @@
 class NotificationClient {
-    constructor(url, playerId, playerName, avatar, questId, questName, vtt = null) {
+    constructor(url, playerId, playerName, avatar, questId, questUuid, questName, vtt = null) {
         // loading init parameters
         this.url = url;
         this.playerId = playerId;
         this.playerName = playerName;
         this.avatar = avatar;
         this.questId = questId;
+        this.questUuid = questUuid;
         this.questName = questName;
         this.vtt = vtt;
 
@@ -91,7 +92,7 @@ class NotificationClient {
 
         this.on('quest-started', (data) => {
             Logger.log(2, 'setupDefaultHandlers', 'Received quest-started message:', data);
-            window.location.href = AjaxUtils.buildUrl('game/view') + '&id=' + data.questId;
+            window.location.href = AjaxUtils.buildUrl('game/view') + '&uuid=' + encodeURIComponent(this.questUuid);
         });
 
         this.on('game-action', (data) => this.handleGameAction(data));
@@ -144,7 +145,7 @@ class NotificationClient {
             const redirectAction = () => {
                 // Preserve current origin/base path/front controller and only change the route/query
                 const url = new URL(window.location.href);
-                url.search = `r=quest/summarize&id=${encodeURIComponent(this.questId)}`;
+                url.search = `r=quest/summarize&uuid=${encodeURIComponent(this.questUuid)}`;
                 window.location.href = url.toString();
             };
 
@@ -457,7 +458,7 @@ class NotificationClient {
         // their handlers perform the end-of-quest flow themselves.
         if (data.questOver && !events.some((event) => event && event.type === 'game-over')) {
             this.disconnect();
-            window.location.href = `${CONFIG.ROOT_URL}/index.php?r=quest/summarize&id=${this.questId}`;
+            window.location.href = `${CONFIG.ROOT_URL}/index.php?r=quest/summarize&uuid=${encodeURIComponent(this.questUuid)}`;
             return;
         }
 
