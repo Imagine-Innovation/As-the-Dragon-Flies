@@ -40,6 +40,7 @@ class VirtualTableTop {
         this.context = {
             storyId: DOMUtils.getParam('hiddenStoryId'),
             questId: DOMUtils.getParam('hiddenQuestId'),
+            questUuid: DOMUtils.getParam('hiddenQuestUuid'),
             playerId: DOMUtils.getParam('hiddenPlayerId'),
             currentPlayerId: DOMUtils.getParam('hiddenCurrentPlayerId'),
             currentPlayerName: DOMUtils.getParam('hiddenCurrentPlayerName'),
@@ -53,6 +54,7 @@ class VirtualTableTop {
     _saveContext() {
         $('#hiddenStoryId').val(this.context.storyId);
         $('#hiddenQuestId').val(this.context.questId);
+        $('#hiddenQuestUuid').val(this.context.questUuid);
         $('#hiddenPlayerId').val(this.context.playerId);
         $('#hiddenCurrentPlayerId').val(this.context.currentPlayerId);
         $('#hiddenCurrentPlayerName').val(this.context.currentPlayerName);
@@ -474,7 +476,7 @@ class VirtualTableTop {
                     // would fail with a 403 because the players are no longer
                     // engaged. Go to the summary instead.
                     if (response.over) {
-                        window.location.href = AjaxUtils.buildUrl('quest/summarize') + '&id=' + encodeURIComponent(this.context.questId);
+                        window.location.href = AjaxUtils.buildUrl('quest/summarize') + '&uuid=' + encodeURIComponent(this.context.questUuid);
                         return;
                     }
 

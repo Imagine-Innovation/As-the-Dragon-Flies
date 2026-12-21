@@ -312,12 +312,11 @@ class QuestController extends Controller
     /**
      *
      * @param string|null $uuid
-     * @param int|null $id Quest ID (fallback for numeric-ID URLs)
      * @return Response|null
      */
-    public function actionStart(?string $uuid = null, ?int $id = null): ?Response
+    public function actionStart(?string $uuid = null): ?Response
     {
-        $quest = $this->findModel($uuid ?? $id);
+        $quest = $this->findModel($uuid);
 
         $player = $quest->initiator;
 
@@ -331,7 +330,6 @@ class QuestController extends Controller
 
         $eventCreated = $this->createEvent('quest-starting', $player, $quest);
         if ($eventCreated) {
-            // codacy-ignore-next-line -- redirect target is a hardcoded internal route with a server-generated UUID
             return $this->redirect(['game/view', 'uuid' => $quest->uuid]);
         }
         UserErrorMessage::throw($this, 'error', 'Could not trigger event', self::DEFAULT_REDIRECT);
@@ -440,12 +438,11 @@ class QuestController extends Controller
     /**
      *
      * @param string|null $uuid
-     * @param int|null $id Quest ID (fallback for numeric-ID URLs)
      * @return string
      */
-    public function actionTavern(?string $uuid = null, ?int $id = null): string
+    public function actionTavern(?string $uuid = null): string
     {
-        $tavern = $this->findModel($uuid ?? $id);
+        $tavern = $this->findModel($uuid);
 
         ContextManager::updateQuestContext($tavern->id);
 
@@ -459,13 +456,12 @@ class QuestController extends Controller
      *
      * @param int|null $playerId
      * @param string|null $uuid
-     * @param int|null $id Quest ID (fallback for numeric-ID URLs)
      * @return Response|null
      */
-    public function actionQuit(?int $playerId, ?string $uuid = null, ?int $id = null): ?Response
+    public function actionQuit(?int $playerId, ?string $uuid = null): ?Response
     {
         $player = FindModelHelper::findPlayer(['id' => $playerId]);
-        $quest = $this->findModel($uuid ?? $id);
+        $quest = $this->findModel($uuid);
         $reason = 'Player decided to quit the quest';
         // Process player offboarding
         $tavernManager = new TavernManager(['quest' => $quest]);
@@ -490,19 +486,16 @@ class QuestController extends Controller
      * player to rejoin their active quest.
      *
      * @param string|null $uuid
-     * @param int|null $id Quest ID (fallback for numeric-ID URLs)
      * @return Response Redirect to tavern view or game view
      */
-    public function actionResume(?string $uuid = null, ?int $id = null): Response
+    public function actionResume(?string $uuid = null): Response
     {
-        $quest = $this->findModel($uuid ?? $id);
+        $quest = $this->findModel($uuid);
 
         if ($quest->status === AppStatus::PLAYING->value) {
-            // codacy-ignore-next-line -- redirect target is a hardcoded internal route with a server-generated UUID
             return $this->redirect(['game/view', 'uuid' => $quest->uuid]);
         }
 
-        // codacy-ignore-next-line -- redirect target is a hardcoded internal route with a server-generated UUID
         return $this->redirect(['tavern', 'uuid' => $quest->uuid]);
     }
 
@@ -510,13 +503,12 @@ class QuestController extends Controller
      * Displays quest summary after game over
      *
      * @param string|null $uuid Quest UUID
-     * @param int|null $id Quest ID (fallback for numeric-ID URLs)
      * @return string
      * @throws NotFoundHttpException
      */
-    public function actionSummarize(?string $uuid = null, ?int $id = null): string
+    public function actionSummarize(?string $uuid = null): string
     {
-        $quest = $this->findModel($uuid ?? $id);
+        $quest = $this->findModel($uuid);
         $questLogs = QuestLog::find()
                 ->where(['quest_id' => $quest->id])
                 ->with(['missionLog', 'chapterLog'])
