@@ -72,44 +72,37 @@ final class Utilities extends Html
     }
 
     /**
-     * Generates a new UUID (version 4).
+     * generates a v7 UUID (RFC 9562) identifier
      *
-     * This function generates a new Universally Unique Identifier (UUID) version 4,
-     * which is randomly generated.
-     * UUID version 4 is based on random numbers and has a specific format and structure.
+     * tttttttt-tttt-7rrr-vrrr-rrrrrrrrrrrr
+     * └─ 48 bits ─┘  │└12┘  │└──── 62 bits ────┘
+     *    temps       v7  var (8/9/a/b)
      *
-     * The structure of a UUID version 4 is as follows:
-     * xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx
-     * - 8 hex digits for "time_low"
-     * - 4 hex digits for "time_mid"
-     * - 4 hex digits for "time_hi_and_version" (with the most significant bits
-     *   set to 0100 for version 4)
-     * - 4 hex digits for "clk_seq_hi_res" and "clk_seq_low" (with the most
-     *   significant bits set to 10 for variant DCE1.1)
-     * - 12 hex digits for "node"
-     *
-     * @return string The generated UUID.
+     * @param int|null $timestamp
+     * @return string
      */
-    public static function newUUID()
+    public static function uuid7(?int $timestamp = null): string
     {
-        return sprintf(
-                '%04x%04x-%04x-%04x-%04x-%04x%04x%04x',
-                // 32 bits for "time_low"
-                mt_rand(0, 0xffff),
-                mt_rand(0, 0xffff),
-                // 16 bits for "time_mid"
-                mt_rand(0, 0xffff),
-                // 16 bits for "time_hi_and_version"
-                // (the most significant bits set to 0100 for version 4)
-                mt_rand(0, 0x0fff) | 0x4000,
-                // 16 bits for "clk_seq_hi_res" and "clk_seq_low"
-                // (the most significant bits set to 10 for variant DCE1.1)
-                mt_rand(0, 0x3fff) | 0x8000,
-                // 48 bits for "node"
-                mt_rand(0, 0xffff),
-                mt_rand(0, 0xffff),
-                mt_rand(0, 0xffff),
+        $timestamp ??= (int) (microtime(true) * 1000);
+
+        $random = random_bytes(10);
+
+        $part1 = sprintf('%08x', $timestamp >> 16);
+        $part2 = sprintf('%04x', $timestamp & 0xFFFF);
+
+        $part3 = sprintf(
+                '7%03x',
+                ((ord($random[0]) << 8) | ord($random[1])) & 0x0FFF
         );
+
+        $part4 = sprintf(
+                '%04x',
+                (((ord($random[2]) << 8) | ord($random[3])) & 0x3FFF) | 0x8000
+        );
+
+        $part5 = bin2hex(substr($random, 4, 6));
+
+        return "{$part1}-{$part2}-{$part3}-{$part4}-{$part5}";
     }
 
     /**

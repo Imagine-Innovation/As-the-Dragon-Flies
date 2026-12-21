@@ -419,7 +419,7 @@ class SiteController extends Controller
         $message = Yii::$app->request->post('message');
         $severity = Yii::$app->request->post('severity');
 
-        $UUID = Utilities::newUUID();
+        $UUID = Utilities::uuidv7();
         return [
             'error' => false,
             'msg' => '',
