@@ -36,7 +36,7 @@ $playerId = Yii::$app->session->get('playerId');
                                 echo
                                 Button::widget([
                                     'isPost' => true,
-                                    'url' => Url::toRoute(['quest/start', 'id' => $player->quest_id]),
+                                    'url' => Url::toRoute(['quest/start', 'uuid' => $player->quest->uuid]),
                                     'style' => 'btn-sm mt-2 w-100 d-none',
                                     'isCta' => true,
                                     'id' => 'startQuestButton',
@@ -50,7 +50,7 @@ $playerId = Yii::$app->session->get('playerId');
                                 echo
                                 Button::widget([
                                     'isPost' => true,
-                                    'url' => Url::toRoute(['quest/quit', 'playerId' => $playerId, 'id' => $player->quest_id,]),
+                                    'url' => Url::toRoute(['quest/quit', 'playerId' => $playerId, 'uuid' => $player->quest->uuid,]),
                                     'style' => 'btn-sm mt-2 w-100',
                                     'isCta' => true,
                                     'id' => 'leaveQuestButton',
