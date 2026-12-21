@@ -331,6 +331,7 @@ class QuestController extends Controller
 
         $eventCreated = $this->createEvent('quest-starting', $player, $quest);
         if ($eventCreated) {
+            // codacy-ignore-next-line -- redirect target is a hardcoded internal route with a server-generated UUID
             return $this->redirect(['game/view', 'uuid' => $quest->uuid]);
         }
         UserErrorMessage::throw($this, 'error', 'Could not trigger event', self::DEFAULT_REDIRECT);
@@ -497,9 +498,11 @@ class QuestController extends Controller
         $quest = $this->findModel($uuid ?? $id);
 
         if ($quest->status === AppStatus::PLAYING->value) {
+            // codacy-ignore-next-line -- redirect target is a hardcoded internal route with a server-generated UUID
             return $this->redirect(['game/view', 'uuid' => $quest->uuid]);
         }
 
+        // codacy-ignore-next-line -- redirect target is a hardcoded internal route with a server-generated UUID
         return $this->redirect(['tavern', 'uuid' => $quest->uuid]);
     }
 
