@@ -550,12 +550,11 @@ class QuestController extends Controller
                         [':playerId' => $playerId]
                 );
 
-        if (is_string($uuid) && !is_numeric($uuid)) {
-            $query->where(['q.uuid' => $uuid]);
-        } else {
-            $questId = $uuid !== null ? (int) $uuid : Yii::$app->session->get('questId');
-            $query->where(['q.id' => $questId]);
-        }
+        $isUuid = is_string($uuid) && !is_numeric($uuid);
+        $condition = $isUuid
+            ? ['q.uuid' => $uuid]
+            : ['q.id' => (int) ($uuid ?? Yii::$app->session->get('questId'))];
+        $query->where($condition);
 
         $model = $query->one();
 

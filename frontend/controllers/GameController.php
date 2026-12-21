@@ -77,9 +77,8 @@ class GameController extends Controller
     {
         $this->layout = 'game';
 
-        $quest = $uuid !== null
-            ? Quest::findOne(['uuid' => $uuid])
-            : Quest::findOne(['id' => $id]);
+        $condition = $uuid !== null ? ['uuid' => $uuid] : ['id' => $id ?? 0];
+        $quest = Quest::findOne($condition);
         if ($quest === null) {
             throw new NotFoundHttpException('The quest you are looking for does not exist.');
         }
