@@ -1,4 +1,4 @@
-<?php  //[STAMP] 24066c48b24af979ffc6bf58736ef884
+<?php  //[STAMP] e91432db8b6cdc0f1c157acdb0d610d0
 // phpcs:ignoreFile
 namespace frontend\tests\_generated;
 

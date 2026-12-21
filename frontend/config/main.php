@@ -10,68 +10,40 @@ $params = array_merge(
         require __DIR__ . '/params.php',
         require __DIR__ . '/params-local.php',
 );
-$offline = false;
-if ($offline) {
-    $assetManager = [
-        'appendTimestamp' => true,
-        'bundles' => [
-            'yii\\bootstrap5\\BootstrapAsset' => [
-                'sourcePath' => null, // do not publish the bundle from default path
-                'css' => [
-                    '/frontend/web/offline/css/bootstrap.min.css',
-                    '/frontend/web/offline/css/bootstrap-icons.min.css',
-                ],
-                'js' => [
-                    '/frontend/web/offline/js/bootstrap.bundle.min.js',
-                ],
+
+$assetManager = [
+    'appendTimestamp' => true,
+    'bundles' => [
+        'yii\\bootstrap5\\BootstrapAsset' => [
+            'sourcePath' => null, // do not publish the bundle from default path
+            'css' => [
+                'https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.9/css/bootstrap.min.css',
+                'https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.13.2/font/bootstrap-icons.css',
             ],
-            'yii\\web\\JqueryAsset' => [
-                'sourcePath' => null, // do not publish the bundle from default path
-                'js' => [
-                    '/frontend/web/offline/js/jquery.min.js',
-                ],
+            'js' => [
+                'https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.9/js/bootstrap.min.js',
             ],
+        // Optional: Add integrity and crossorigin attributes if needed
+        // 'cssOptions' => [
+        //     'integrity' => 'sha512-ZuV2yPmu5OcwTgfUHURSM2QYEMPA9UIPpMr/U9gJEdRB+1VcCJaUc/GJrO9WwZVNR3JB7mgzkRtRwor+BcaPAA==',
+        //     'crossorigin' => 'anonymous',
+        // ],
         ],
-    ];
-} else {
-    $assetManager = [
-        'appendTimestamp' => true,
-        'bundles' => [
-            'yii\\bootstrap5\\BootstrapAsset' => [
-                'sourcePath' => null, // do not publish the bundle from default path
-                'css' => [
-                    'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css',
-                    'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css',
-                ],
-                'js' => [
-                    'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js',
-                ],
-            // Optional: Add integrity and crossorigin attributes if needed
-            // 'cssOptions' => [
-            //    'integrity' => 'sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN',
-            //    'crossorigin' => 'anonymous',
-            // ],
-            // 'jsOptions' => [
-            //    'integrity' => 'sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL',
-            //    'crossorigin' => 'anonymous',
-            // ],
+        'yii\\web\\JqueryAsset' => [
+            'sourcePath' => null, // do not publish the bundle from default path
+            'js' => [
+                // JQuery 4.0 is not compatible with yii.validation.js
+                'https://cdnjs.cloudflare.com/ajax/libs/jquery/3.8.0/jquery.min.js',
             ],
-            'yii\\web\\JqueryAsset' => [
-                'sourcePath' => null, // do not publish the bundle from default path
-                'js' => [
-                    // JQuery 4.0 is not compatible with yii.validation.js
-                    //'https://cdn.jsdelivr.net/npm/jquery@4.0.0/dist/jquery.min.js',
-                    'https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js',
-                ],
-            // Optional: Add integrity and crossorigin attributes if needed
-            // 'jsOptions' => [
-            //    'integrity' => 'sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=',
-            //    'crossorigin' => 'anonymous',
-            // ],
-            ],
+        // Optional: Add integrity and crossorigin attributes if needed
+        // 'jsOptions' => [
+        //     'integrity' => 'sha512-Vj+43uBV94+GKe8IqFvfT2x/Vd2O0yvHHQYZ+ytfZi4vKhFv/t8kbcNHyFB+wOe0dL2Ka789NQQGINeVsFqlLw==',
+        //     'crossorigin' => 'anonymous',
+        // ],
         ],
-    ];
-}
+    ],
+];
+
 return [
     'id' => AccessRightsManager::APP_FRONTEND,
     'name' => 'As the Dragon Flies',

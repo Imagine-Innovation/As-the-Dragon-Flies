@@ -15,131 +15,256 @@ $this->params['breadcrumbs'][] = ['label' => 'Quests', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 
 $status = AppStatus::from($quest->status);
-$storyRoot = WebResourcesHelper::storyRootPath($quest->story_id);
+$storyRoot = rtrim(WebResourcesHelper::storyRootPath($quest->story_id), '/');
 $storyImage = $quest->image ?: $quest->story?->image;
+$imageUrl = static function ($filename) use ($storyRoot): ?string {
+    if (empty($filename)) {
+        return null;
+    }
+    // Filename is a story-owned asset, not an arbitrary URL.
+    return $storyRoot . '/img/' . rawurlencode(basename((string) $filename));
+};
 
-$chapterName = "";
-$missionName = "";
+$chapterName = '';
+$missionName = '';
 $chapterNumber = 0;
 $missionNumber = 0;
 $lastChapterId = null;
 $lastMissionId = null;
-
-// An action illustration is only displayed on the first attempt of a run of
-// consecutive attempts with the same outcome; attempting any other action in
-// between resets the counter.
 $lastActionKey = null;
 $shownOutcomeImages = [];
+
+// Keep styles scoped to the chronicle. Bootstrap and dragon-lite.css remain the foundation.
 ?>
 <style>
+    .quest-summary .cover {
+        min-height: 580px;
+        padding: clamp(2rem, 7vw, 5rem);
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        background-position: center;
+        background-size: cover;
+        border-bottom: 3px solid var(--bs-warning);
+        font-family: Berenika, sans-serif;
+    }
+    .quest-summary .cover h1 {
+        max-width: 800px;
+        font: normal clamp(2.6rem, 6vw, 3.5rem)/1.08 Berenika, sans-serif;
+        color: goldenrod;
+        text-shadow: 0 3px 18px var(--black);
+    }
+    .quest-summary .cover p {
+        color: var(--light-75);
+        text-shadow: 0 2px 10px var(--black);
+    }
+    .quest-summary .body {
+        background: var(--dark-25);
+        padding: clamp(1.25rem, 5vw, 4.5rem);
+        font-family: Berenika, sans-serif;
+    }
+    .quest-summary .body > .heading {
+        clear: both;
+        color: goldenrod;
+        padding: 4rem 0 1.5rem;
+        margin: 1rem 0 2rem;
+        border-bottom: 1px solid var(--yellow-50);
+    }
+    .quest-summary .body > .heading.mission {
+        font-size: clamp(1.5rem, 3vw, 2.25rem);
+        padding-top: 2.5rem;
+    }
+    .quest-summary .body p {
+        line-height: 1.85;
+    }
+    .quest-summary .round {
+        display: flow-root;
+        position: relative;
+        margin: 2rem 0;
+        padding: 2rem clamp(1rem, 3vw, 2.25rem);
+        border: 1px solid darkgoldenrod;
+        background: var(--dark-25);
+        box-shadow: 0 12px 30px var(--light-05);
+    }
+    .quest-summary .round::before {
+        content: attr(data-sequence);
+        position: absolute;
+        top: -15px;
+        left: 22px;
+        width: 31px;
+        height: 31px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: goldenrod;
+        color: var(--dark);
+        font: bold .8rem sans-serif;
+        border: 3px solid var(--dark);
+    }
+    .quest-summary .art {
+        width: min(43%, 320px);
+        aspect-ratio: 1;
+        object-fit: cover;
+        float: right;
+        margin: .5rem 0 1.5rem 1.5rem;
+        border: 1px solid darkgoldenrod;
+        box-shadow: 0 9px 25px var(--light-05);
+    }
+    .quest-summary .round:nth-of-type(even) .art {
+        float: left;
+        margin: .5rem 1.5rem 1.5rem 0;
+    }
+    .quest-summary .outcome {
+        border-left: 3px solid darkgoldenrod;
+        padding: .75rem 1rem;
+        margin: 1rem 0;
+        background: var(--dark-75);
+    }
+    .quest-summary .result {
+        border-left: 4px solid var(--green);
+        background: var(--green-25);
+        padding: .75rem 1rem;
+    }
+    @media (max-width: 767.98px) {
+        .quest-summary .cover {
+            min-height: 430px;
+        }
+        .quest-summary .art,
+        .quest-summary .round:nth-of-type(even) .art {
+            float: none;
+            display: block;
+            width: 100%;
+            max-width: 512px;
+            margin: 1rem auto 1.5rem;
+        }
+    }
     @media print {
-        .navbar,
-        nav,
-        .breadcrumb,
-        footer,
-        .no-print {
+        .navbar, nav, .breadcrumb, footer, .no-print {
             display: none !important;
         }
-
-        #questHistory {
-            display: block !important;
+        .quest-summary .cover {
+            min-height: 250px;
+            print-color-adjust: exact;
+            -webkit-print-color-adjust: exact;
         }
-
-        #questLogs {
-            flex: 0 0 100% !important;
-            max-width: 100% !important;
+        .quest-summary .body {
+            background: var(--white) !important;
+            color: var(--gray-2) !important;
         }
-
-        .quest-summary,
-        .quest-summary * {
-            color: #333 !important;
+        .quest-summary .body p, .quest-summary .body .text-muted {
+            color: var(--gray-2) !important;
+        }
+        .quest-summary .round {
+            break-inside: avoid;
+            box-shadow: none;
+            background: var(--white) !important;
+        }
+        .quest-summary .heading {
+            color: var(--gray-2) !important;
         }
     }
 </style>
-<div class="quest-summary">
-
-    <container id='questHistory' class="row">
+<div class="quest-summary container-fluid px-0 px-lg-3">
+    <container id="questHistory" class="row mx-auto">
         <section id="questLogs" class="col-12 col-xl-8">
-            <div class="card mb-4 text-decoration">
-                <div class="card-header"<?php if (!empty($storyImage)): ?> style="background-image: url('<?= Html::encode("{$storyRoot}/img/{$storyImage}") ?>'); background-size: cover; background-position: center; max-height: 400px;"<?php endif; ?>>
-                    <h2 class="mb-0"><?= Html::encode($this->title) ?></h2>
-                    <?= MarkDown::widget(['content' => $quest->description]) ?>
-                </div>
-                <div class="card-body">
-                    <?php foreach ($logs as $log): ?>
-                        <?php
-                        if ((int)($log->chapterLog->chapter_id ?? 0) !== $lastChapterId || $log->chapterLog->name !== $chapterName) {
-                            $lastChapterId = (int)($log->chapterLog->chapter_id ?? 0);
-                            $chapterName = $log->chapterLog->name;
-                            $chapterNumber += 1;
-                            $missionNumber = 0;
-                            $name = MarkDown::widget(['content' => "{$chapterNumber}\u{00A0}{$chapterName}"]);
-                            $description = MarkDown::widget(['content' => $log->chapterLog->description]);
-                            echo "<h3 class=\"text-warning\" style=\"clear: both;\">{$name}</h3>\n";
-                            $chapterIllustration = $log->chapterLog->image ?? null;
-                            if (!empty($chapterIllustration)) {
-                                echo "<img class=\"float-end mb-3 ms-3\" src=\"" . Html::encode("{$storyRoot}/img/{$chapterIllustration}") . "\" alt=\"" . Html::encode($chapterName ?? '') . "\" style=\"max-width: 300px;\">\n";
-                            }
-                            echo "<p class=\"text-muted\">{$description}</p>\n";
-                        }
+            <header class="cover"<?php if ($storyImage): ?> style="background-image: linear-gradient(var(--dark-10), var(--dark-10)), url('<?= Html::encode($imageUrl($storyImage)) ?>');"<?php endif; ?>>
+                <h1><?= Html::encode($quest->name) ?></h1>
+                <div class="lead"><?= MarkDown::widget(['content' => $quest->description ?? '']) ?></div>
+            </header>
 
-                        if ((int)($log->missionLog->mission_id ?? 0) !== $lastMissionId || $log->missionLog->name !== $missionName) {
-                            $lastMissionId = (int)($log->missionLog->mission_id ?? 0);
-                            $missionName = $log->missionLog->name;
-                            $missionNumber += 1;
-                            $name = MarkDown::widget(['content' => "{$chapterNumber}.{$missionNumber}\u{00A0}{$missionName}"]);
-                            $description = MarkDown::widget(['content' => $log->missionLog->description]);
-                            echo "<h4 class=\"text-warning\" style=\"clear: both;\">{$name}</h4>\n";
-                            $missionIllustration = $log->missionLog->image ?? null;
-                            if (!empty($missionIllustration)) {
-                                echo "<img class=\"float-end mb-3 ms-3\" src=\"" . Html::encode("{$storyRoot}/img/{$missionIllustration}") . "\" alt=\"" . Html::encode($missionName ?? '') . "\" style=\"max-width: 300px;\">\n";
-                            }
-                            echo "<p class=\"text-muted\">{$description}</p>\n";
-                        }
+            <div id="questLogs" class="body">
+                <?php foreach ($logs as $index => $log): ?>
+                    <?php
+                    $chapter = $log->chapterLog;
+                    $mission = $log->missionLog;
+                    $chapterId = (int) ($chapter?->chapter_id ?? 0);
+                    $missionId = (int) ($mission?->mission_id ?? 0);
+                    $newChapter = $chapterId !== $lastChapterId || ($chapter?->name ?? '') !== $chapterName;
 
-                        $actionName = "Round {$log->round} - {$log->action_name}";
-                        $actionKey = $log->mission_id . ':' . $log->action_name;
-                        $description = MarkDown::widget(['content' => $log->action_description]);
-
-                        if ($actionKey !== $lastActionKey) {
-                            $lastActionKey = $actionKey;
-                            $shownOutcomeImages = [];
-                        }
+                    if ($newChapter):
+                        $lastChapterId = $chapterId;
+                        $chapterName = $chapter?->name ?? '';
+                        ++$chapterNumber;
+                        $missionNumber = 0;
+                        $lastMissionId = null;
+                        $missionName = '';
                         ?>
-                        <article>
-                            <span class="badge bg-warning text-dark"><?= $actionName ?></span><p class="text-muted"><?= $description ?></p>
+                        <h2 class="heading"><?= Html::encode("{$chapterNumber} {$chapterName}") ?></h2>
+                        <?php if ($chapter?->image): ?>
+                            <?=
+                            Html::img($imageUrl($chapter->image), [
+                                'class' => 'art', 'alt' => $chapterName, 'loading' => 'lazy',
+                                'width' => 320, 'height' => 320,
+                            ])
+                            ?>
+                        <?php endif; ?>
+                        <div class="clearfix text-muted"><?= MarkDown::widget(['content' => $chapter?->description ?? '']) ?></div>
+                    <?php endif; ?>
 
-                            <?php if ($log->result !== null): ?>
-                                <p><i class="bi dnd-d20"></i> <?= $log->result ?></p>
-                            <?php endif; ?>
+                    <?php
+                    if ($missionId !== $lastMissionId || ($mission?->name ?? '') !== $missionName):
+                        $lastMissionId = $missionId;
+                        $missionName = $mission?->name ?? '';
+                        ++$missionNumber;
+                        ?>
+                        <h3 class="heading mission"><?= Html::encode("{$chapterNumber}.{$missionNumber} {$missionName}") ?></h3>
+                        <?php if ($mission?->image): ?>
+                            <?=
+                            Html::img($imageUrl($mission->image), [
+                                'class' => 'art', 'alt' => $missionName, 'loading' => 'lazy',
+                                'width' => 320, 'height' => 320,
+                            ])
+                            ?>
+                        <?php endif; ?>
+                        <div class="clearfix text-muted"><?= MarkDown::widget(['content' => $mission?->description ?? '']) ?></div>
+                    <?php endif; ?>
 
+                    <?php
+                    $actionName = "Round {$log->round} - {$log->action_name}";
+                    $actionKey = $missionId . ':' . $log->action_name;
+                    if ($actionKey !== $lastActionKey) {
+                        $lastActionKey = $actionKey;
+                        $shownOutcomeImages = [];
+                    }
+                    $results = json_decode($log->description ?? '[]');
+                    $results = is_array($results) ? $results : [];
+                    ?>
+                    <article class="round" data-sequence="<?= (int) ($index + 1) ?>">
+                        <span class="badge rounded-pill bg-warning text-dark mb-3"><?= Html::encode($actionName) ?></span>
+                        <div class="text-muted"><?= MarkDown::widget(['content' => $log->action_description ?? '']) ?></div>
+
+                        <?php if ($log->result !== null): ?>
+                            <p class="result"><i class="bi dnd-d20" aria-hidden="true"></i> <?= Html::encode((string) $log->result) ?></p>
+                        <?php endif; ?>
+
+                        <?php foreach ($results as $result): ?>
                             <?php
-                            $results = json_decode($log->description) ?? [];
-                            $attemptOutcomeImages = [];
-                            foreach ($results as $result):
-                                if ($result->name === null || trim($result->name) === '') {
-                                    continue;
-                                }
-                                $outcomeIllustration = $result->image ?? null;
-                                $illustration = '';
-                                if (!empty($outcomeIllustration) && !in_array($outcomeIllustration, $shownOutcomeImages, true)) {
-                                    $attemptOutcomeImages[] = $outcomeIllustration;
-                                    $illustration = "<img class=\"float-end mb-3 ms-3\" src=\"" . Html::encode("{$storyRoot}/img/{$outcomeIllustration}") . "\" alt=\"" . Html::encode($result->name) . "\" style=\"max-width: 300px;\">\n";
-                                }
-                                ?>
-                                <div class="clearfix">
-                                    <?= $illustration ?>
-                                    <?= MarkDown::widget(['content' => "###### {$result->name}"]) ?>
-                                    <div class="text-muted">
-                                        <?= MarkDown::widget(['content' => $result->description ?? '']) ?>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
-                            <?php $shownOutcomeImages = $attemptOutcomeImages; ?>
-                        </article>
-                        <hr class="border border-warning w-90">
-                    <?php endforeach; ?>
-                </div>
+                            if (!is_object($result) || trim((string) ($result->name ?? '')) === '') {
+                                continue;
+                            }
+                            $outcomeImage = $result->image ?? null;
+                            $showImage = $outcomeImage && !in_array($outcomeImage, $shownOutcomeImages, true);
+                            if ($showImage) {
+                                $shownOutcomeImages[] = $outcomeImage;
+                            }
+                            ?>
+                            <section class="outcome clearfix">
+                                <?php if ($showImage): ?>
+                                    <?=
+                                    Html::img($imageUrl($outcomeImage), [
+                                        'class' => 'art',
+                                        'alt' => (string) $result->name,
+                                        'loading' => 'lazy',
+                                        'width' => 320, 'height' => 320,
+                                    ])
+                                    ?>
+                                <?php endif; ?>
+                                <h4 class="h5 text-warning"><?= Html::encode((string) $result->name) ?></h4>
+                                <div class="text-muted"><?= MarkDown::widget(['content' => $result->description ?? '']) ?></div>
+                            </section>
+                        <?php endforeach; ?>
+                    </article>
+                <?php endforeach; ?>
             </div>
         </section>
 
@@ -192,6 +317,6 @@ $shownOutcomeImages = [];
                 </div>
             </div>
         </section>
-    </container>
 
+    </container>
 </div>
