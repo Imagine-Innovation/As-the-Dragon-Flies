@@ -199,12 +199,20 @@ class Player extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
+    public function scenarios(): array
+    {
+        $scenarios = parent::scenarios();
+        $scenarios[self::SCENARIO_DEFAULT] = array_diff($scenarios[self::SCENARIO_DEFAULT], ['uuid']);
+        return $scenarios;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
     public function beforeValidate(): bool
     {
         if ($this->isNewRecord) {
             $this->uuid = Utilities::uuid7();
-        } else {
-            $this->uuid = $this->getOldAttribute('uuid');
         }
         return parent::beforeValidate();
     }

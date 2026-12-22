@@ -76,7 +76,7 @@ frontend/
 ```
 
 ## Player routes use UUID
-`PlayerController` and `PlayerBuilderController` use the `uuid` route parameter for `view`, `update`, `validate`, and `set-current`, resolving players through `player.uuid`. A `resolveIdentifier()` helper falls back to the legacy `id` query parameter when `uuid` is absent, with numeric IDs resolved as a fallback. Internal AJAX calls and session context continue to use numeric IDs.
+`PlayerController` and `PlayerBuilderController` use the `uuid` route parameter for `view`, `update`, `validate`, and `set-current`, resolving players through `player.uuid`. A `resolveIdentifier()` helper falls back to the legacy `id` query parameter when `uuid` is absent, looking up the player to obtain its UUID. Internal AJAX calls and session context continue to use numeric IDs.
 
 ## Shared Global Assets (`common/web/`)
 * `common/web/js/core-library.js`: Core client utilities (`CoreLibrary`, `Logger`, `DOMUtils`, `AjaxUtils`, `ToastManager`, `LanguageManager`, `TableManager`, `UserManager`, `ActionButtonManager`, `LayoutInitializer`).

@@ -801,8 +801,8 @@ class PlayerBuilderController extends Controller
      * Resolves the player identifier from the UUID route param or legacy id query param.
      *
      * @param string|null $uuid UUID route parameter
-     * @return string The identifier to look up
-     * @throws NotFoundHttpException if no identifier is provided
+     * @return string The UUID to look up
+     * @throws NotFoundHttpException if no identifier is provided or the player is not found
      */
     private function resolveIdentifier(?string $uuid): string
     {
@@ -811,15 +811,19 @@ class PlayerBuilderController extends Controller
         }
         $id = $this->request->get('id');
         if ($id !== null && is_numeric($id)) {
-            return (string) ((int) $id);
+            $user = Yii::$app->user->identity;
+            $player = PlayerBuilder::findOne(['id' => (int) $id, 'user_id' => $user->id]);
+            if ($player !== null && $player->uuid !== null) {
+                return $player->uuid;
+            }
         }
         throw new NotFoundHttpException('No player identifier provided.');
     }
 
     /**
-     * Finds the Player model based on its UUID or legacy numeric ID.
+     * Finds the Player model based on its UUID.
      * If the model is not found, a 404 HTTP exception will be thrown.
-     * @param string $uuid UUID or numeric ID
+     * @param string $uuid UUID
      * @return PlayerBuilder the loaded model
      * @throws NotFoundHttpException if the model cannot be found
      */
@@ -828,14 +832,8 @@ class PlayerBuilderController extends Controller
         $user = Yii::$app->user->identity;
 
         $query = PlayerBuilder::find()
-                ->where(['user_id' => $user->id])
+                ->where(['uuid' => $uuid, 'user_id' => $user->id])
                 ->with(['race', 'class', 'background', 'playerAbilities', 'playerSkills', 'playerTraits']);
-
-        if (is_numeric($uuid)) {
-            $query->andWhere(['id' => (int) $uuid]);
-        } else {
-            $query->andWhere(['uuid' => $uuid]);
-        }
 
         if (($model = $query->one()) !== null) {
             return $model;
