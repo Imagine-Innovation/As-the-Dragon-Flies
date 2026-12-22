@@ -1,6 +1,7 @@
 # Project Memory Update Log
 
 ## 2026-12-22
+* **Update**: Document UUID-based backend user routes and the user UUID backfill migration in [backend](/architecture/backend.md) and [console](/architecture/console.md) (vibe/user-uuid-f93dd2).
 * **Update**: Document creation-only UUIDv7 generation for users in [user](/domain/tables/user.md) (vibe/user-uuid-f93dd2).
 * **Update**: Document UUIDv7 generation for quests in [quest](/domain/tables/quest.md) (vibe/user-uuid-f93dd2).
 * **Update**: Document UUID-based VTT routes and shared user links in [VTT](/architecture/frontend-vtt.md) and [common widgets](/architecture/common-widgets.md) (vibe/user-uuid-f93dd2).

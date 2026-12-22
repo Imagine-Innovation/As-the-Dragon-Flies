@@ -17,8 +17,12 @@ class UserTest extends Unit
         $user = new User();
 
         $user->beforeValidate();
+        $secondUser = new User();
+        $secondUser->beforeValidate();
 
         $this->assertMatchesRegularExpression(self::UUID_PATTERN, $user->uuid);
+        $this->assertMatchesRegularExpression(self::UUID_PATTERN, $secondUser->uuid);
+        $this->assertNotSame($user->uuid, $secondUser->uuid);
     }
 
     public function testExistingUserKeepsUuid(): void
@@ -38,8 +42,12 @@ class UserTest extends Unit
         $quest = new Quest();
 
         $quest->beforeValidate();
+        $secondQuest = new Quest();
+        $secondQuest->beforeValidate();
 
         $this->assertMatchesRegularExpression(self::UUID_PATTERN, $quest->uuid);
+        $this->assertMatchesRegularExpression(self::UUID_PATTERN, $secondQuest->uuid);
+        $this->assertNotSame($quest->uuid, $secondQuest->uuid);
     }
 
     public function testExistingQuestKeepsUuid(): void
