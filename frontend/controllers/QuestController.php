@@ -528,7 +528,7 @@ class QuestController extends Controller
      * Central method for quest lookup to maintain consistency
      * and proper error handling.
      *
-     * @param int|string|null $uuid Quest UUID (string), internal ID (int), or null for the session quest.
+     * @param int|string|null $uuid Quest UUID or legacy/internal numeric ID; null uses the session quest.
      * @return Quest Found quest model
      * @throws NotFoundHttpException if quest not found
      */
@@ -545,7 +545,8 @@ class QuestController extends Controller
                         [':playerId' => $playerId]
                 );
 
-        $condition = is_string($uuid)
+        $isUuid = is_string($uuid) && !is_numeric($uuid);
+        $condition = $isUuid
             ? ['q.uuid' => $uuid]
             : ['q.id' => (int) ($uuid ?? Yii::$app->session->get('questId'))];
         $query->where($condition);

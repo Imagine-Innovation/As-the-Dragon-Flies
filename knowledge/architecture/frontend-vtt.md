@@ -4,7 +4,7 @@ title: "Virtual table top (VTT)"
 description: "game/view gameplay screen: VirtualTableTop JS class, hidden-input context and the action, dialogue, outcome and next-turn AJAX flow."
 tags: [architecture, frontend, vtt, gameplay]
 status: stable
-generated: { by: vibe/1.0, at: 2026-12-22T08:27:45+00:00 }
+generated: { by: vibe/1.0, at: 2026-12-22T08:54:51+00:00 }
 # verified: { by: François Gros, at: 2026-12-10T16:30:00+01:00 }
 # stale_after: YYYY-MM-DDT00:00:00Z
 sources:
@@ -18,7 +18,7 @@ sources:
     resource: ../../frontend/views/game/view.php
     title: "Source code"
 ---
-The Virtual Table Top is the central gameplay module located at `r=game/view&uuid=<questUuid>`. Public quest URLs use the UUID; numeric quest IDs remain internal to session and AJAX lookups.
+The Virtual Table Top is the central gameplay module located at `r=game/view&uuid=<questUuid>`. Generated public quest URLs use the UUID; legacy numeric IDs remain accepted for existing links and internal session/AJAX lookups.
 
 ```
                     +----------------------------------+
