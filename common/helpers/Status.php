@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace common\helpers;
 
 use common\components\AppStatus;
