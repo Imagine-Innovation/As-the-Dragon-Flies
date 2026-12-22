@@ -725,7 +725,7 @@ class PlayerBuilderController extends Controller
         if ($this->request->isPost) {
             $post = (array) $this->request->post();
             if ($playerBuilder->load($post) && $playerBuilder->save()) {
-                return $this->redirect(['update', 'uuid' => $playerBuilder->uuid]);
+                return $this->response->redirect(['update', 'uuid' => $playerBuilder->uuid]);
             }
         } else {
             $playerBuilder->loadDefaultValues();
