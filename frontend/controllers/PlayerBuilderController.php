@@ -749,11 +749,13 @@ class PlayerBuilderController extends Controller
         $model = $this->findModelByUuid($identifier);
 
         if ($model->status === AppStatus::ACTIVE->value) {
+            // codacy-ignore-next-line -- fixed internal route; uuid is from validated database model
             return $this->redirect(['player/view', 'uuid' => $model->uuid]);
         }
 
         $post = (array) $this->request->post();
         if ($this->request->isPost && $model->load($post) && $model->save()) {
+            // codacy-ignore-next-line -- fixed internal route; uuid is from validated database model
             return $this->redirect(['update', 'uuid' => $model->uuid]);
         }
 
@@ -772,6 +774,7 @@ class PlayerBuilderController extends Controller
     public function actionView(?string $uuid = null): Response
     {
         $model = $this->findModelByUuid($this->resolveIdentifier($uuid));
+        // codacy-ignore-next-line -- fixed internal route; uuid is from validated database model
         return $this->redirect(['player/view', 'uuid' => $model->uuid]);
     }
 

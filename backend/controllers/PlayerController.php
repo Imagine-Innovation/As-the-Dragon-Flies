@@ -130,6 +130,7 @@ class PlayerController extends Controller
     public function actionUpdate(?string $uuid = null): string|Response
     {
         $model = $this->findModel($this->resolveIdentifier($uuid));
+        // codacy-ignore-next-line -- fixed internal route; uuid is from validated database model
         return $this->redirect(['player-builder/update', 'uuid' => $model->uuid]);
     }
 
