@@ -740,13 +740,12 @@ class PlayerBuilderController extends Controller
      * If update is successful, the browser will be redirected to the 'view' page.
      *
      * @param string|null $uuid UUID
-     * @param int|null $id Legacy numeric ID
      * @return string|\yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
      */
-    public function actionUpdate(?string $uuid = null, ?int $id = null): string|Response
+    public function actionUpdate(?string $uuid = null): string|Response
     {
-        $identifier = $uuid ?? (string) $id;
+        $identifier = $this->resolveIdentifier($uuid);
         $model = $this->findModelByUuid($identifier);
 
         if ($model->status === AppStatus::ACTIVE->value) {
@@ -767,13 +766,12 @@ class PlayerBuilderController extends Controller
      * Displays a single ActionButton model.
      *
      * @param string|null $uuid UUID
-     * @param int|null $id Legacy numeric ID
      * @return \yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
      */
-    public function actionView(?string $uuid = null, ?int $id = null): Response
+    public function actionView(?string $uuid = null): Response
     {
-        $identifier = $uuid ?? (string) $id;
+        $identifier = $this->resolveIdentifier($uuid);
         return $this->redirect(['player/view', 'uuid' => $identifier]);
     }
 
@@ -797,6 +795,25 @@ class PlayerBuilderController extends Controller
         }
 
         throw new NotFoundHttpException('The player you are looking for does not exist.');
+    }
+
+    /**
+     * Resolves the player identifier from the UUID route param or legacy id query param.
+     *
+     * @param string|null $uuid UUID route parameter
+     * @return string The identifier to look up
+     * @throws NotFoundHttpException if no identifier is provided
+     */
+    private function resolveIdentifier(?string $uuid): string
+    {
+        if ($uuid !== null) {
+            return $uuid;
+        }
+        $id = $this->request->get('id');
+        if ($id !== null && is_numeric($id)) {
+            return (string) ((int) $id);
+        }
+        throw new NotFoundHttpException('No player identifier provided.');
     }
 
     /**

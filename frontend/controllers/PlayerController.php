@@ -100,12 +100,11 @@ class PlayerController extends Controller
     /**
      *
      * @param string|null $uuid UUID
-     * @param int|null $id Legacy numeric ID
      * @return Response
      */
-    public function actionSetCurrent(?string $uuid = null, ?int $id = null): Response
+    public function actionSetCurrent(?string $uuid = null): Response
     {
-        $player = $this->findModel($uuid ?? (string) $id); // findModel already checks for ownership
+        $player = $this->findModel($this->resolveIdentifier($uuid)); // findModel already checks for ownership
         $user = Yii::$app->user->identity;
         $user->current_player_id = $player->id;
         SaveHelper::save($user);
@@ -117,13 +116,12 @@ class PlayerController extends Controller
      * Displays a single Player model.
      *
      * @param string|null $uuid UUID
-     * @param int|null $id Legacy numeric ID
      * @return string
      */
-    public function actionView(?string $uuid = null, ?int $id = null): string
+    public function actionView(?string $uuid = null): string
     {
         return $this->render('view', [
-                    'model' => $this->findModel($uuid ?? (string) $id),
+                    'model' => $this->findModel($this->resolveIdentifier($uuid)),
         ]);
     }
 
@@ -132,30 +130,47 @@ class PlayerController extends Controller
      * If update is successful, the browser will be redirected to the 'view' page.
      *
      * @param string|null $uuid UUID
-     * @param int|null $id Legacy numeric ID
      * @return string|\yii\web\Response
      */
-    public function actionUpdate(?string $uuid = null, ?int $id = null): string|Response
+    public function actionUpdate(?string $uuid = null): string|Response
     {
-        $identifier = $uuid ?? (string) $id;
+        $identifier = $this->resolveIdentifier($uuid);
         return $this->redirect(['player-builder/update', 'uuid' => $identifier]);
     }
 
     /**
      *
      * @param string|null $uuid UUID
-     * @param int|null $id Legacy numeric ID
      * @return Response
      * @throws NotFoundHttpException
      */
-    public function actionValidate(?string $uuid = null, ?int $id = null): Response
+    public function actionValidate(?string $uuid = null): Response
     {
-        $model = $this->findModel($uuid ?? (string) $id);
+        $model = $this->findModel($this->resolveIdentifier($uuid));
         if (Status::changeStatus($model, AppStatus::ACTIVE->value)) {
             $viewName = $this->request->isPost ? ['admin'] : ['index'];
             return $this->redirect($viewName);
         }
         throw new NotFoundHttpException('Could not validate this player');
+    }
+
+    /**
+     * Resolves the player identifier from the UUID route param or legacy id query param.
+     *
+     * @param string|null $uuid UUID route parameter
+     * @return string The identifier to look up
+     * @throws NotFoundHttpException if no identifier is provided
+     */
+    private function resolveIdentifier(?string $uuid): string
+    {
+        if ($uuid !== null) {
+            return $uuid;
+        }
+        $id = $this->request->get('id');
+        if ($id !== null && is_numeric($id)) {
+            return (string) ((int) $id);
+        }
+        throw new NotFoundHttpException('No player identifier provided.');
     }
 
     /**
