@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use common\helpers\Utilities;
+use yii\db\ColumnSchema;
 use yii\db\ConstraintFinderInterface;
 use yii\db\Migration;
 use yii\db\Query;
@@ -10,6 +11,20 @@ use yii\db\Query;
 class m261222_090000_add_uuid_to_user_table extends Migration
 {
     public function up(): void
+    {
+        $column = $this->ensureUuidColumn();
+        $this->backfillUuids();
+
+        if ($column->allowNull) {
+            $this->alterColumn('{{%user}}', 'uuid', $this->string(64)->notNull()->comment('UUID'));
+        }
+
+        if (!$this->hasUniqueUuidIndex()) {
+            $this->createIndex('uk_user', '{{%user}}', 'uuid', true);
+        }
+    }
+
+    private function ensureUuidColumn(): ColumnSchema
     {
         $table = $this->db->getTableSchema('{{%user}}', true);
         if ($table === null) {
@@ -26,6 +41,11 @@ class m261222_090000_add_uuid_to_user_table extends Migration
             throw new RuntimeException('The user UUID column could not be created.');
         }
 
+        return $column;
+    }
+
+    private function backfillUuids(): void
+    {
         $rows = (new Query())->select(['id', 'uuid'])->from('{{%user}}')->all();
         $used = [];
         foreach ($rows as $row) {
@@ -41,14 +61,6 @@ class m261222_090000_add_uuid_to_user_table extends Migration
 
             $this->update('{{%user}}', ['uuid' => $uuid], ['id' => $row['id']]);
             $used[$uuid] = true;
-        }
-
-        if ($column->allowNull) {
-            $this->alterColumn('{{%user}}', 'uuid', $this->string(64)->notNull()->comment('UUID'));
-        }
-
-        if (!$this->hasUniqueUuidIndex()) {
-            $this->createIndex('uk_user', '{{%user}}', 'uuid', true);
         }
     }
 
