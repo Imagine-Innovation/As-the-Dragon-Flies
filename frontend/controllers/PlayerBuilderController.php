@@ -739,21 +739,23 @@ class PlayerBuilderController extends Controller
      * Updates an existing Player model.
      * If update is successful, the browser will be redirected to the 'view' page.
      *
-     * @param string $uuid UUID
+     * @param string|null $uuid UUID
+     * @param int|null $id Legacy numeric ID
      * @return string|\yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
      */
-    public function actionUpdate(string $uuid): string|Response
+    public function actionUpdate(?string $uuid = null, ?int $id = null): string|Response
     {
-        $model = $this->findModelByUuid($uuid);
+        $identifier = $uuid ?? (string) $id;
+        $model = $this->findModelByUuid($identifier);
 
         if ($model->status === AppStatus::ACTIVE->value) {
-            return $this->redirect(['player/view', 'uuid' => $uuid]);
+            return $this->redirect(['player/view', 'uuid' => $identifier]);
         }
 
         $post = (array) $this->request->post();
         if ($this->request->isPost && $model->load($post) && $model->save()) {
-            return $this->redirect(['update', 'uuid' => $uuid]);
+            return $this->redirect(['update', 'uuid' => $identifier]);
         }
 
         return $this->render('update', [
@@ -764,13 +766,15 @@ class PlayerBuilderController extends Controller
     /**
      * Displays a single ActionButton model.
      *
-     * @param string $uuid UUID
+     * @param string|null $uuid UUID
+     * @param int|null $id Legacy numeric ID
      * @return \yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
      */
-    public function actionView(string $uuid): Response
+    public function actionView(?string $uuid = null, ?int $id = null): Response
     {
-        return $this->redirect(['player/view', 'uuid' => $uuid]);
+        $identifier = $uuid ?? (string) $id;
+        return $this->redirect(['player/view', 'uuid' => $identifier]);
     }
 
     /**

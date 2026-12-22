@@ -110,13 +110,14 @@ class PlayerController extends Controller
     /**
      * Displays a single Player model.
      *
-     * @param string $uuid UUID
+     * @param string|null $uuid UUID
+     * @param int|null $id Legacy numeric ID
      * @return string
      */
-    public function actionView(string $uuid): string
+    public function actionView(?string $uuid = null, ?int $id = null): string
     {
         return $this->render('view', [
-                    'model' => $this->findModel($uuid),
+                    'model' => $this->findModel($uuid ?? (string) $id),
         ]);
     }
 
@@ -124,24 +125,27 @@ class PlayerController extends Controller
      * Updates an existing Player model.
      * If update is successful, the browser will be redirected to the 'view' page.
      *
-     * @param string $uuid UUID
+     * @param string|null $uuid UUID
+     * @param int|null $id Legacy numeric ID
      * @return string|\yii\web\Response
      */
-    public function actionUpdate(string $uuid): string|Response
+    public function actionUpdate(?string $uuid = null, ?int $id = null): string|Response
     {
-        return $this->redirect(['player-builder/update', 'uuid' => $uuid]);
+        $identifier = $uuid ?? (string) $id;
+        return $this->redirect(['player-builder/update', 'uuid' => $identifier]);
     }
 
     /**
      * Deletes an existing Player model.
      * If deletion is successful, the browser will be redirected to the 'index' page.
-     * @param string $uuid UUID
+     * @param string|null $uuid UUID
+     * @param int|null $id Legacy numeric ID
      * @return \yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
      */
-    public function actionDelete(string $uuid): Response
+    public function actionDelete(?string $uuid = null, ?int $id = null): Response
     {
-        $model = $this->findModel($uuid);
+        $model = $this->findModel($uuid ?? (string) $id);
         if (Status::changeStatus($model, AppStatus::DELETED->value)) {
             return $this->redirect(['index']);
         }
@@ -150,13 +154,14 @@ class PlayerController extends Controller
 
     /**
      *
-     * @param string $uuid UUID
+     * @param string|null $uuid UUID
+     * @param int|null $id Legacy numeric ID
      * @return Response
      * @throws NotFoundHttpException
      */
-    public function actionValidate(string $uuid): Response
+    public function actionValidate(?string $uuid = null, ?int $id = null): Response
     {
-        $model = $this->findModel($uuid);
+        $model = $this->findModel($uuid ?? (string) $id);
         if (Status::changeStatus($model, AppStatus::ACTIVE->value)) {
             return $this->redirect('index');
         }
@@ -165,13 +170,14 @@ class PlayerController extends Controller
 
     /**
      *
-     * @param string $uuid UUID
+     * @param string|null $uuid UUID
+     * @param int|null $id Legacy numeric ID
      * @return Response
      * @throws NotFoundHttpException
      */
-    public function actionRestore(string $uuid): Response
+    public function actionRestore(?string $uuid = null, ?int $id = null): Response
     {
-        $model = $this->findModel($uuid);
+        $model = $this->findModel($uuid ?? (string) $id);
         if (Status::changeStatus($model, AppStatus::INACTIVE->value)) {
             return $this->redirect(['index']);
         }
