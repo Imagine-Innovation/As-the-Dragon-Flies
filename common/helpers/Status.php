@@ -5,6 +5,7 @@ namespace common\helpers;
 use common\components\AppStatus;
 use common\helpers\SaveHelper;
 use common\helpers\Utilities;
+use common\models\Player;
 use common\models\User;
 use Yii;
 use yii\helpers\ArrayHelper;
@@ -109,7 +110,8 @@ final class Status
 
         if ($controller && isset($model->id) && isset($model->status)) {
             $route = "{$controller}/view";
-            $url = $model instanceof User
+            $usesUuid = $model instanceof User || $model instanceof Player;
+            $url = $usesUuid
                 ? Url::toRoute([$route, 'uuid' => $model->uuid])
                 : Url::toRoute([$route, 'id' => $model->id]);
             return '<a href="' . $url . '">' . $display . '</a>';

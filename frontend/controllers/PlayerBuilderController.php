@@ -723,7 +723,7 @@ class PlayerBuilderController extends Controller
         if ($this->request->isPost) {
             $post = (array) $this->request->post();
             if ($playerBuilder->load($post) && $playerBuilder->save()) {
-                return $this->redirect(['update', 'id' => $playerBuilder->id]);
+                return $this->redirect(['update', 'uuid' => $playerBuilder->uuid]);
             }
         } else {
             $playerBuilder->loadDefaultValues();
@@ -739,21 +739,21 @@ class PlayerBuilderController extends Controller
      * Updates an existing Player model.
      * If update is successful, the browser will be redirected to the 'view' page.
      *
-     * @param int $id ID
+     * @param string $uuid UUID
      * @return string|\yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
      */
-    public function actionUpdate(int $id): string|Response
+    public function actionUpdate(string $uuid): string|Response
     {
-        $model = $this->findModel($id);
+        $model = $this->findModelByUuid($uuid);
 
         if ($model->status === AppStatus::ACTIVE->value) {
-            return $this->redirect(['player/view', 'id' => $id]);
+            return $this->redirect(['player/view', 'uuid' => $uuid]);
         }
 
         $post = (array) $this->request->post();
         if ($this->request->isPost && $model->load($post) && $model->save()) {
-            return $this->redirect(['update', 'id' => $id]);
+            return $this->redirect(['update', 'uuid' => $uuid]);
         }
 
         return $this->render('update', [
@@ -764,13 +764,13 @@ class PlayerBuilderController extends Controller
     /**
      * Displays a single ActionButton model.
      *
-     * @param int $id Primary key
+     * @param string $uuid UUID
      * @return \yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
      */
-    public function actionView(int $id): Response
+    public function actionView(string $uuid): Response
     {
-        return $this->redirect(['player/view', 'id' => $id]);
+        return $this->redirect(['player/view', 'uuid' => $uuid]);
     }
 
     /**
@@ -786,6 +786,28 @@ class PlayerBuilderController extends Controller
 
         $query = PlayerBuilder::find()
                 ->where(['id' => $id, 'user_id' => $user->id])
+                ->with(['race', 'class', 'background', 'playerAbilities', 'playerSkills', 'playerTraits']);
+
+        if (($model = $query->one()) !== null) {
+            return $model;
+        }
+
+        throw new NotFoundHttpException('The player you are looking for does not exist.');
+    }
+
+    /**
+     * Finds the Player model based on its UUID.
+     * If the model is not found, a 404 HTTP exception will be thrown.
+     * @param string $uuid UUID
+     * @return PlayerBuilder the loaded model
+     * @throws NotFoundHttpException if the model cannot be found
+     */
+    protected function findModelByUuid(string $uuid): PlayerBuilder
+    {
+        $user = Yii::$app->user->identity;
+
+        $query = PlayerBuilder::find()
+                ->where(['uuid' => $uuid, 'user_id' => $user->id])
                 ->with(['race', 'class', 'background', 'playerAbilities', 'playerSkills', 'playerTraits']);
 
         if (($model = $query->one()) !== null) {

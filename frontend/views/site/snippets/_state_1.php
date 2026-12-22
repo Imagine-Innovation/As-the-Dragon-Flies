@@ -21,7 +21,7 @@ use yii\helpers\Url;
             Yii::t('app/lobby', 'Select this player to start a new adventure'),
         ],
         'button' => [
-            'url' => Url::toRoute(['player/set-current', 'id' => $lastPlayer->id]),
+            'url' => Url::toRoute(['player/set-current', 'uuid' => $lastPlayer->uuid]),
             'icon' => 'dnd-tower',
             'style' => 'text-decoration mt-auto',
             'tooltip' => null,

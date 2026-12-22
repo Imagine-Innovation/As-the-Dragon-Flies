@@ -23,6 +23,7 @@ Main player feature table
 | Column | Type | Nullable | Comment |
 |---|---|---|---|
 | `id` 🔑 | `int(10) unsigned` | no | Primary key |
+| `uuid` | `varchar(64)` | no | UUIDv7, generated for new players |
 | `class_id` | `int(10) unsigned` | no | Foreign key to “character_class” table |
 | `level_id` | `int(10) unsigned` | no | Foreign key to “level” table |
 | `user_id` | `int(10) unsigned` | no | Foreign key to “user” table |

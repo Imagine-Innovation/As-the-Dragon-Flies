@@ -85,8 +85,8 @@ backend/
 
 > **Also in the code:** `backend/helpers/`: `DbMonitorHelper.php`, `ExplainPlanHelper.php`, `KpiHelper.php`; `backend/web/js/`: `access-right.js`.
 
-## User administration routes
-`UserController` uses the `uuid` route parameter for `view`, `delete`, `validate`, and `restore`, and resolves users through `user.uuid`. Authentication identity and internal role AJAX lookups continue to use numeric IDs.
+## User and player administration routes
+`UserController` uses the `uuid` route parameter for `view`, `delete`, `validate`, and `restore`, and resolves users through `user.uuid`. `PlayerController` uses the `uuid` route parameter for `view`, `update`, `delete`, `validate`, and `restore`, and resolves players through `player.uuid`. Authentication identity and internal role AJAX lookups continue to use numeric IDs.
 
 # Core Campaign & Content Management Controllers
 

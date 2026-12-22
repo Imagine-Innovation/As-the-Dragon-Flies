@@ -32,7 +32,7 @@ $route = $current ? 'player/update' : 'player/set-current';
                     <p></p>
                     <?=
                     Button::widget([
-                        'url' => Url::toRoute([$route, 'id' => $player->id]),
+                        'url' => Url::toRoute([$route, 'uuid' => $player->uuid]),
                         'icon' => 'dnd-tower',
                         'style' => 'text-decoration mt-auto',
                         'tooltip' => null,

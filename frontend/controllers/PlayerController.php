@@ -99,12 +99,12 @@ class PlayerController extends Controller
 
     /**
      *
-     * @param int $id
+     * @param string $uuid UUID
      * @return Response
      */
-    public function actionSetCurrent(int $id): Response
+    public function actionSetCurrent(string $uuid): Response
     {
-        $player = $this->findModel($id); // findModel already checks for ownership
+        $player = $this->findModel($uuid); // findModel already checks for ownership
         $user = Yii::$app->user->identity;
         $user->current_player_id = $player->id;
         SaveHelper::save($user);
@@ -115,13 +115,13 @@ class PlayerController extends Controller
     /**
      * Displays a single Player model.
      *
-     * @param int $id ID
+     * @param string $uuid UUID
      * @return string
      */
-    public function actionView(int $id): string
+    public function actionView(string $uuid): string
     {
         return $this->render('view', [
-                    'model' => $this->findModel($id),
+                    'model' => $this->findModel($uuid),
         ]);
     }
 
@@ -129,23 +129,23 @@ class PlayerController extends Controller
      * Updates an existing Player model.
      * If update is successful, the browser will be redirected to the 'view' page.
      *
-     * @param int $id ID
+     * @param string $uuid UUID
      * @return string|\yii\web\Response
      */
-    public function actionUpdate(int $id): string|Response
+    public function actionUpdate(string $uuid): string|Response
     {
-        return $this->redirect(['player-builder/update', 'id' => $id]);
+        return $this->redirect(['player-builder/update', 'uuid' => $uuid]);
     }
 
     /**
      *
-     * @param int $id
+     * @param string $uuid UUID
      * @return Response
      * @throws NotFoundHttpException
      */
-    public function actionValidate(int $id): Response
+    public function actionValidate(string $uuid): Response
     {
-        $model = $this->findModel($id);
+        $model = $this->findModel($uuid);
         if (Status::changeStatus($model, AppStatus::ACTIVE->value)) {
             $viewName = $this->request->isPost ? ['admin'] : ['index'];
             return $this->redirect($viewName);
@@ -154,18 +154,18 @@ class PlayerController extends Controller
     }
 
     /**
-     * Finds the Player model based on its primary key value.
+     * Finds the Player model based on its UUID.
      * If the model is not found, a 404 HTTP exception will be thrown.
-     * @param int $id ID
+     * @param string $uuid UUID
      * @return Player the loaded model
      * @throws NotFoundHttpException if the model cannot be found
      */
-    protected function findModel(int $id): Player
+    protected function findModel(string $uuid): Player
     {
         $user = Yii::$app->user->identity;
 
         $query = Player::find()
-                ->where(['id' => $id, 'user_id' => $user->id])
+                ->where(['uuid' => $uuid, 'user_id' => $user->id])
                 ->with(['race', 'class', 'background', 'playerAbilities', 'playerSkills', 'playerTraits']);
 
         if (($model = $query->one()) !== null) {

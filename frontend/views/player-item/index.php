@@ -15,7 +15,7 @@ $currentPlayer = Player::findOne(Yii::$app->session->get('playerId'));
 $this->title = 'Possessions';
 $this->params['breadcrumbs'][] = [
     'label' => $currentPlayer->name,
-    'url' => ['player/view', 'id' => $currentPlayer->id],
+    'url' => ['player/view', 'uuid' => $currentPlayer->uuid],
 ];
 $this->params['breadcrumbs'][] = $this->title;
 
