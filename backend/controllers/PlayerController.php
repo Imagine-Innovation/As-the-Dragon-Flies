@@ -130,7 +130,7 @@ class PlayerController extends Controller
     public function actionUpdate(?string $uuid = null): string|Response
     {
         $model = $this->findModel($this->resolveIdentifier($uuid));
-        return $this->redirect(['player-builder/update', 'uuid' => $model->getAttribute('uuid')]);
+        return $this->response->redirect(['player-builder/update', 'uuid' => $model->getAttribute('uuid')]);
     }
 
     /**
