@@ -49,8 +49,12 @@ class m261222_090000_add_uuid_to_user_table extends Migration
         $rows = (new Query())->select(['id', 'uuid'])->from('{{%user}}')->all();
         $used = [];
         foreach ($rows as $row) {
-            $uuid = (string) ($row['uuid'] ?? '');
+            $originalUuid = (string) ($row['uuid'] ?? '');
+            $uuid = strtolower($originalUuid);
             if ($uuid !== '' && !isset($used[$uuid])) {
+                if ($uuid !== $originalUuid) {
+                    $this->update('{{%user}}', ['uuid' => $uuid], ['id' => $row['id']]);
+                }
                 $used[$uuid] = true;
                 continue;
             }

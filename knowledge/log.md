@@ -1,6 +1,7 @@
 # Project Memory Update Log
 
 ## 2026-12-22
+* **Update**: Normalize UUID casing during the user backfill to support case-insensitive database collations in [console](/architecture/console.md) (vibe/user-uuid-f93dd2).
 * **Update**: Preserve legacy numeric quest-ID fallback while generating UUID URLs in [VTT](/architecture/frontend-vtt.md) (vibe/user-uuid-f93dd2).
 * **Update**: Document UUID-based backend user routes and the user UUID backfill migration in [backend](/architecture/backend.md) and [console](/architecture/console.md) (vibe/user-uuid-f93dd2).
 * **Update**: Document creation-only UUIDv7 generation for users in [user](/domain/tables/user.md) (vibe/user-uuid-f93dd2).
