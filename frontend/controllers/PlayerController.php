@@ -135,11 +135,7 @@ class PlayerController extends Controller
     public function actionUpdate(?string $uuid = null): string|Response
     {
         $model = $this->findModel($this->resolveIdentifier($uuid));
-        $modelUuid = (string) $model->uuid;
-        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $modelUuid) !== 1) {
-            throw new NotFoundHttpException('Invalid player identifier.');
-        }
-        return $this->redirect(['player-builder/update', 'uuid' => $modelUuid]);
+        return $this->redirect(['player-builder/update', 'uuid' => $model->getAttribute('uuid')]);
     }
 
     /**

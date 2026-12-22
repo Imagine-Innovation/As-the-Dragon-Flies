@@ -748,18 +748,13 @@ class PlayerBuilderController extends Controller
         $identifier = $this->resolveIdentifier($uuid);
         $model = $this->findModelByUuid($identifier);
 
-        $modelUuid = (string) $model->uuid;
-        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $modelUuid) !== 1) {
-            throw new NotFoundHttpException('Invalid player identifier.');
-        }
-
         if ($model->status === AppStatus::ACTIVE->value) {
-            return $this->redirect(['player/view', 'uuid' => $modelUuid]);
+            return $this->redirect(['player/view', 'uuid' => $model->getAttribute('uuid')]);
         }
 
         $post = (array) $this->request->post();
         if ($this->request->isPost && $model->load($post) && $model->save()) {
-            return $this->redirect(['update', 'uuid' => $modelUuid]);
+            return $this->redirect(['update', 'uuid' => $model->getAttribute('uuid')]);
         }
 
         return $this->render('update', [
@@ -777,11 +772,7 @@ class PlayerBuilderController extends Controller
     public function actionView(?string $uuid = null): Response
     {
         $model = $this->findModelByUuid($this->resolveIdentifier($uuid));
-        $modelUuid = (string) $model->uuid;
-        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $modelUuid) !== 1) {
-            throw new NotFoundHttpException('Invalid player identifier.');
-        }
-        return $this->redirect(['player/view', 'uuid' => $modelUuid]);
+        return $this->redirect(['player/view', 'uuid' => $model->getAttribute('uuid')]);
     }
 
     /**
