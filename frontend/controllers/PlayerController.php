@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace frontend\controllers;
 
 use common\components\AppStatus;
@@ -99,12 +101,12 @@ class PlayerController extends Controller
 
     /**
      *
-     * @param int $id
+     * @param string|null $uuid UUID
      * @return Response
      */
-    public function actionSetCurrent(int $id): Response
+    public function actionSetCurrent(?string $uuid = null): Response
     {
-        $player = $this->findModel($id); // findModel already checks for ownership
+        $player = $this->findModel($this->resolveIdentifier($uuid)); // findModel already checks for ownership
         $user = Yii::$app->user->identity;
         $user->current_player_id = $player->id;
         SaveHelper::save($user);
@@ -115,13 +117,13 @@ class PlayerController extends Controller
     /**
      * Displays a single Player model.
      *
-     * @param int $id ID
+     * @param string|null $uuid UUID
      * @return string
      */
-    public function actionView(int $id): string
+    public function actionView(?string $uuid = null): string
     {
         return $this->render('view', [
-                    'model' => $this->findModel($id),
+                    'model' => $this->findModel($this->resolveIdentifier($uuid)),
         ]);
     }
 
@@ -129,23 +131,24 @@ class PlayerController extends Controller
      * Updates an existing Player model.
      * If update is successful, the browser will be redirected to the 'view' page.
      *
-     * @param int $id ID
+     * @param string|null $uuid UUID
      * @return string|\yii\web\Response
      */
-    public function actionUpdate(int $id): string|Response
+    public function actionUpdate(?string $uuid = null): string|Response
     {
-        return $this->redirect(['player-builder/update', 'id' => $id]);
+        $model = $this->findModel($this->resolveIdentifier($uuid));
+        return $this->response->redirect(['player-builder/update', 'uuid' => $model->getAttribute('uuid')]);
     }
 
     /**
      *
-     * @param int $id
+     * @param string|null $uuid UUID
      * @return Response
      * @throws NotFoundHttpException
      */
-    public function actionValidate(int $id): Response
+    public function actionValidate(?string $uuid = null): Response
     {
-        $model = $this->findModel($id);
+        $model = $this->findModel($this->resolveIdentifier($uuid));
         if (Status::changeStatus($model, AppStatus::ACTIVE->value)) {
             $viewName = $this->request->isPost ? ['admin'] : ['index'];
             return $this->redirect($viewName);
@@ -154,18 +157,41 @@ class PlayerController extends Controller
     }
 
     /**
-     * Finds the Player model based on its primary key value.
+     * Resolves the player identifier from the UUID route param or legacy id query param.
+     *
+     * @param string|null $uuid UUID route parameter
+     * @return string The UUID to look up
+     * @throws NotFoundHttpException if no identifier is provided or the player is not found
+     */
+    private function resolveIdentifier(?string $uuid): string
+    {
+        if ($uuid !== null) {
+            return $uuid;
+        }
+        $id = $this->request->get('id');
+        if ($id !== null && is_numeric($id)) {
+            $user = Yii::$app->user->identity;
+            $player = Player::findOne(['id' => (int) $id, 'user_id' => $user->id]);
+            if ($player !== null && $player->uuid !== null) {
+                return $player->uuid;
+            }
+        }
+        throw new NotFoundHttpException('No player identifier provided.');
+    }
+
+    /**
+     * Finds the Player model based on its UUID.
      * If the model is not found, a 404 HTTP exception will be thrown.
-     * @param int $id ID
+     * @param string $uuid UUID
      * @return Player the loaded model
      * @throws NotFoundHttpException if the model cannot be found
      */
-    protected function findModel(int $id): Player
+    protected function findModel(string $uuid): Player
     {
         $user = Yii::$app->user->identity;
 
         $query = Player::find()
-                ->where(['id' => $id, 'user_id' => $user->id])
+                ->where(['uuid' => $uuid, 'user_id' => $user->id])
                 ->with(['race', 'class', 'background', 'playerAbilities', 'playerSkills', 'playerTraits']);
 
         if (($model = $query->one()) !== null) {

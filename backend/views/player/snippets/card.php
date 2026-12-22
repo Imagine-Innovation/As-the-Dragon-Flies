@@ -20,7 +20,7 @@ $route = $player->status === AppStatus::ACTIVE->value ? 'player/view' : 'player/
             <?=
             Button::widget([
                 'mode' => 'icon',
-                'url' => Url::toRoute([$route, 'id' => $player->id]),
+                'url' => Url::toRoute([$route, 'uuid' => $player->uuid]),
                 'icon' => 'bi-controller',
                 'tooltip' => 'View player details',
             ])

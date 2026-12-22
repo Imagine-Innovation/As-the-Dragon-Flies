@@ -4,7 +4,7 @@ title: "Backend (admin and authoring)"
 description: "Administration and campaign-authoring application: story, chapter, mission and RPG entity CRUD, KPI dashboard and database monitoring."
 tags: [architecture, backend]
 status: stable
-generated: { by: microsoft-copilot/cowork, at: 2026-12-10T08:30:00+01:00 }
+generated: { by: vibe/1.0, at: 2026-12-22T08:41:55+00:00 }
 # verified: { by: François Gros, at: 2026-12-10T16:30:00+01:00 }
 # stale_after: YYYY-MM-DDT00:00:00Z
 sources:
@@ -48,7 +48,7 @@ backend/
 │   ├── SiteController.php            # Admin login, home dashboard, design tokens (fonts/colors/icons)
 │   ├── SpellController.php           # Magic spells & abilities
 │   ├── StoryController.php           # Main campaign story arcs & publishing
-│   └── UserController.php            # Admin user accounts & credential management
+│   └── UserController.php            # Admin user accounts & UUID-based account routes
 ├── models/
 │   └── DbMonitor.php                 # Model for DB monitoring queries & thresholds
 ├── tests/                            # Codeception backend test suites (unit, functional)
@@ -84,6 +84,9 @@ backend/
 ```
 
 > **Also in the code:** `backend/helpers/`: `DbMonitorHelper.php`, `ExplainPlanHelper.php`, `KpiHelper.php`; `backend/web/js/`: `access-right.js`.
+
+## User and player administration routes
+`UserController` uses the `uuid` route parameter for `view`, `delete`, `validate`, and `restore`, and resolves users through `user.uuid`. `PlayerController` uses the `uuid` route parameter for `view`, `update`, `delete`, `validate`, and `restore`, and resolves players through `player.uuid`. A `resolveIdentifier()` helper falls back to the legacy `id` query parameter when `uuid` is absent, looking up the player to obtain its UUID. Authentication identity and internal role AJAX lookups continue to use numeric IDs.
 
 # Core Campaign & Content Management Controllers
 

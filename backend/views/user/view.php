@@ -16,11 +16,11 @@ $this->params['breadcrumbs'][] = $this->title;
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?= Html::a('Update', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
+        <?= Html::a('Update', ['update', 'uuid' => $model->uuid], ['class' => 'btn btn-primary']) ?>
         <?=
         Html::a(
                 'Delete',
-                ['delete', 'id' => $model->id],
+                ['delete', 'uuid' => $model->uuid],
                 [
                     'class' => 'btn btn-danger',
                     'data' => [
@@ -37,6 +37,7 @@ $this->params['breadcrumbs'][] = $this->title;
         'model' => $model,
         'attributes' => [
             'id',
+            'uuid',
             'username',
             'fullname',
             'auth_key',

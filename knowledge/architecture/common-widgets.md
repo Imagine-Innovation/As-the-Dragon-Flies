@@ -4,7 +4,7 @@ title: "Common widgets"
 description: "Shared Yii2 widgets: MarkDown with RPG tags, SimpleRichText editor, TableFilter, ActionButtons, AjaxContainer and others."
 tags: [architecture, widgets]
 status: stable
-generated: { by: microsoft-copilot/cowork, at: 2026-12-10T08:30:00+01:00 }
+generated: { by: vibe/1.0, at: 2026-12-22T08:27:45+00:00 }
 # verified: { by: François Gros, at: 2026-12-10T16:30:00+01:00 }
 # stale_after: YYYY-MM-DDT00:00:00Z
 sources:
@@ -24,6 +24,9 @@ sources:
 - `RecordCount`
 - `SimpleRichText`
 - `TableFilter`
+
+## `ActionButtons` and shared user/player links
+Action button URLs and `Status::hyperlink()` use `uuid` for `User` and `Player` models and retain `id` for other models. Player controllers accept numeric IDs as a fallback for legacy links. This keeps user-facing URLs UUID-based without changing numeric internal AJAX routes.
 
 ## `MarkDown` Widget (`common/widgets/MarkDown.php`)
 Provides server-side Markdown parsing with custom RPG syntax extensions:

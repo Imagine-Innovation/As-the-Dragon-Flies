@@ -34,9 +34,9 @@ frontend/
 ├── controllers/
 │   ├── GameController.php            # VTT gameplay AJAX endpoints, mission/action transitions, dialogue
 │   ├── ItemController.php            # Item detail views and image management
-│   ├── PlayerBuilderController.php   # Character creation wizard and AJAX steps
+│   ├── PlayerBuilderController.php   # Character creation wizard and AJAX steps (UUID routes for update/view)
 │   ├── PlayerCartController.php      # Shop catalog and purchasing cart
-│   ├── PlayerController.php          # Character sheet, stats, and history
+│   ├── PlayerController.php          # Character sheet, stats, and history (UUID routes for view/update/validate/set-current)
 │   ├── PlayerItemController.php      # Equipment management and body zone equipping/disarming
 │   ├── QuestController.php           # Quest lobby, tavern, summary, and chat messages
 │   ├── SiteController.php            # Authentication (login/signup), lobby dashboard, guest page
@@ -74,6 +74,9 @@ frontend/
     │   └── shop-manager.js           # Shop and cart manager
     └── offline/                      # Offline fallback assets (Bootstrap 5, jQuery, FontAwesome)
 ```
+
+## Player routes use UUID
+`PlayerController` and `PlayerBuilderController` use the `uuid` route parameter for `view`, `update`, `validate`, and `set-current`, resolving players through `player.uuid`. A `resolveIdentifier()` helper falls back to the legacy `id` query parameter when `uuid` is absent, looking up the player to obtain its UUID. Internal AJAX calls and session context continue to use numeric IDs.
 
 ## Shared Global Assets (`common/web/`)
 * `common/web/js/core-library.js`: Core client utilities (`CoreLibrary`, `Logger`, `DOMUtils`, `AjaxUtils`, `ToastManager`, `LanguageManager`, `TableManager`, `UserManager`, `ActionButtonManager`, `LayoutInitializer`).
