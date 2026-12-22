@@ -10,17 +10,20 @@ use yii\db\Query;
 
 class m261222_090000_add_uuid_to_user_table extends Migration
 {
+    private const ADDED_COLUMN_COMMENT = 'UUID (added by m261222_090000)';
+    private const UUID_INDEX = 'uk_user_uuid_m261222';
+
     public function up(): void
     {
         $column = $this->ensureUuidColumn();
         $this->backfillUuids();
 
         if ($column->allowNull) {
-            $this->alterColumn('{{%user}}', 'uuid', $this->string(64)->notNull()->comment('UUID'));
+            $this->alterColumn('{{%user}}', 'uuid', $this->string(64)->notNull()->comment($column->comment ?? 'UUID'));
         }
 
         if (!$this->hasUniqueUuidIndex()) {
-            $this->createIndex('uk_user', '{{%user}}', 'uuid', true);
+            $this->createIndex(self::UUID_INDEX, '{{%user}}', 'uuid', true);
         }
     }
 
@@ -33,7 +36,7 @@ class m261222_090000_add_uuid_to_user_table extends Migration
 
         $column = $table->getColumn('uuid');
         if ($column === null) {
-            $this->addColumn('{{%user}}', 'uuid', $this->string(64)->null()->comment('UUID'));
+            $this->addColumn('{{%user}}', 'uuid', $this->string(64)->null()->comment(self::ADDED_COLUMN_COMMENT));
             $table = $this->db->getTableSchema('{{%user}}', true);
             $column = $table?->getColumn('uuid');
         }
@@ -71,22 +74,31 @@ class m261222_090000_add_uuid_to_user_table extends Migration
     public function down(): void
     {
         $table = $this->db->getTableSchema('{{%user}}', true);
-        if ($table?->getColumn('uuid') === null) {
+        $column = $table?->getColumn('uuid');
+        if ($column === null) {
             return;
         }
 
+        $this->dropMigrationIndex();
+        if ($column->comment === self::ADDED_COLUMN_COMMENT) {
+            $this->dropColumn('{{%user}}', 'uuid');
+        }
+    }
+
+    private function dropMigrationIndex(): void
+    {
         $schema = $this->db->getSchema();
-        if ($schema instanceof ConstraintFinderInterface) {
-            $tableName = $schema->getRawTableName('{{%user}}');
-            foreach ($schema->getTableIndexes($tableName, true) as $index) {
-                if ($index->name === 'uk_user') {
-                    $this->dropIndex('uk_user', '{{%user}}');
-                    break;
-                }
-            }
+        if (!$schema instanceof ConstraintFinderInterface) {
+            return;
         }
 
-        $this->dropColumn('{{%user}}', 'uuid');
+        $tableName = $schema->getRawTableName('{{%user}}');
+        foreach ($schema->getTableIndexes($tableName, true) as $index) {
+            if ($index->name === self::UUID_INDEX) {
+                $this->dropIndex(self::UUID_INDEX, '{{%user}}');
+                return;
+            }
+        }
     }
 
     private function hasUniqueUuidIndex(): bool
