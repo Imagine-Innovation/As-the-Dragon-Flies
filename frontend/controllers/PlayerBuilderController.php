@@ -749,12 +749,12 @@ class PlayerBuilderController extends Controller
         $model = $this->findModelByUuid($identifier);
 
         if ($model->status === AppStatus::ACTIVE->value) {
-            return $this->redirect(['player/view', 'uuid' => $identifier]);
+            return $this->redirect(['player/view', 'uuid' => $model->uuid]);
         }
 
         $post = (array) $this->request->post();
         if ($this->request->isPost && $model->load($post) && $model->save()) {
-            return $this->redirect(['update', 'uuid' => $identifier]);
+            return $this->redirect(['update', 'uuid' => $model->uuid]);
         }
 
         return $this->render('update', [
@@ -771,8 +771,8 @@ class PlayerBuilderController extends Controller
      */
     public function actionView(?string $uuid = null): Response
     {
-        $identifier = $this->resolveIdentifier($uuid);
-        return $this->redirect(['player/view', 'uuid' => $identifier]);
+        $model = $this->findModelByUuid($this->resolveIdentifier($uuid));
+        return $this->redirect(['player/view', 'uuid' => $model->uuid]);
     }
 
     /**
