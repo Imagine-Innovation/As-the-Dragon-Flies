@@ -1,6 +1,7 @@
 <?php
 
 use common\components\AccessRightsManager;
+use common\models\User;
 use yii\helpers\Url;
 
 /** @var yii\web\View $this */
@@ -8,6 +9,8 @@ use yii\helpers\Url;
 /** @var string $controller */
 /** @var array $actions */
 /** @var bool $isOwner */
+$routeParam = $model instanceof User ? 'uuid' : 'id';
+$routeValue = $model instanceof User ? $model->uuid : $model->id;
 ?>
 <div class="btn-group">
     <?php foreach ($actions as $action): ?>
@@ -24,7 +27,7 @@ use yii\helpers\Url;
                    onclick="$('#<?= $formId ?>').submit();">
                     <i class="bi bi-<?= $action['icon'] ?>"></i>
                     <form action="<?=
-                    Url::toRoute([$action['controller'] . '/' . $action['action'], 'id' => $model->id])
+                    Url::toRoute([$action['controller'] . '/' . $action['action'], $routeParam => $routeValue])
                 ?>" id="<?= $formId ?>" method="post">
                         <input type="hidden"
                                name="<?= Yii::$app->request->csrfParam ?>"
@@ -33,7 +36,7 @@ use yii\helpers\Url;
                 </a>
 
             <?php else: ?>
-                <a href="<?= Url::toRoute([$action['controller'] . '/' . $action['action'], 'id' => $model->id]) ?>" role="button" class="btn btn-theme"
+                <a href="<?= Url::toRoute([$action['controller'] . '/' . $action['action'], $routeParam => $routeValue]) ?>" role="button" class="btn btn-theme"
                    data-bs-toggle="tooltip" title="<?= $action['tooltip'] ?>" data-placement="bottom">
                     <i class="bi bi-<?= $action['icon'] ?>"></i>
                 </a>

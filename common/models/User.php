@@ -3,6 +3,7 @@
 namespace common\models;
 
 use common\components\AppStatus;
+use common\helpers\Utilities;
 use Yii;
 use yii\base\NotSupportedException;
 use yii\behaviors\TimestampBehavior;
@@ -13,6 +14,7 @@ use yii\web\IdentityInterface;
  * This is the model class for table "user".
  *
  * @property int $id Primary key
+ * @property string $uuid UUID
  * @property string $username Username
  * @property string|null $fullname Fullname
  * @property string $language User language
@@ -68,12 +70,14 @@ class User extends ActiveRecord implements IdentityInterface
             [['language'], 'default', 'value' => 'en'],
             [['is_designer'], 'default', 'value' => 0],
             [['is_player'], 'default', 'value' => 1],
-            [['username', 'password_hash', 'verification_token', 'email'], 'required'],
+            [['username', 'password_hash', 'verification_token', 'email', 'uuid'], 'required'],
             [['status', 'is_admin', 'is_designer', 'is_player', 'current_player_id', 'created_at', 'updated_at'], 'integer'],
             [['username', 'password_hash', 'password_reset_token', 'verification_token', 'email'], 'string', 'max' => 255],
+            [['uuid'], 'string', 'max' => 64],
             [['fullname', 'auth_key'], 'string', 'max' => 64],
             [['language'], 'string', 'max' => 8],
             [['username'], 'unique'],
+            [['uuid'], 'unique'],
             [['current_player_id'], 'exist', 'skipOnError' => true, 'targetClass' => Player::class, 'targetAttribute' => ['current_player_id' => 'id']],
         ];
     }
@@ -85,6 +89,7 @@ class User extends ActiveRecord implements IdentityInterface
     {
         return [
             'id' => 'Primary key',
+            'uuid' => 'UUID',
             'username' => 'Username',
             'fullname' => 'Fullname',
             'language' => 'User language',
@@ -101,6 +106,17 @@ class User extends ActiveRecord implements IdentityInterface
             'created_at' => 'Created at',
             'updated_at' => 'Updated at',
         ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function beforeValidate(): bool
+    {
+        if ($this->isNewRecord && empty($this->uuid)) {
+            $this->uuid = Utilities::uuid7();
+        }
+        return parent::beforeValidate();
     }
 
     /**

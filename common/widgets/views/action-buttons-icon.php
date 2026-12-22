@@ -1,6 +1,7 @@
 <?php
 
 use common\components\AccessRightsManager;
+use common\models\User;
 use common\widgets\Button;
 use yii\helpers\Url;
 
@@ -9,6 +10,8 @@ use yii\helpers\Url;
 /** @var string $controller */
 /** @var array $actions */
 /** @var bool $isOwner */
+$routeParam = $model instanceof User ? 'uuid' : 'id';
+$routeValue = $model instanceof User ? $model->uuid : $model->id;
 ?>
 <div class="actions">
     <?php
@@ -28,7 +31,7 @@ use yii\helpers\Url;
                 echo
                     Button::widget([
                         'mode' => 'icon',
-                        'url' => Url::toRoute([$action['controller'] . '/' . $action['action'], 'id' => $model->id]),
+                        'url' => Url::toRoute([$action['controller'] . '/' . $action['action'], $routeParam => $routeValue]),
                         'icon' => "bi bi-{$action['icon']}",
                         'tooltip' => $action['tooltip'],
                     ])
