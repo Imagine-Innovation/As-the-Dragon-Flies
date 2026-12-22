@@ -52,7 +52,7 @@ $imgPath = WebResourcesHelper::imagePath();
                                 <?= Status::hyperlink($model) ?><br>
                             </td>
                             <td>
-                                <a href="<?= Url::toRoute(['user/view', 'id' => $model->user->id]) ?>">
+                                <a href="<?= Url::toRoute(['user/view', 'uuid' => $model->user->uuid]) ?>">
                                     <?= Utilities::encode($model->user->username) ?>
                                 </a>
                             </td>

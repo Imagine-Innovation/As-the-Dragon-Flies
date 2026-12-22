@@ -293,7 +293,8 @@ class QuestController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $quest = $this->findModel(Yii::$app->request->post('questId'));
+        $questId = Yii::$app->request->post('questId');
+        $quest = $this->findModel($questId === null ? null : (int) $questId);
         $playerId = Yii::$app->request->post('playerId');
         $player = FindModelHelper::findPlayer(['id' => $playerId]);
 
@@ -527,8 +528,7 @@ class QuestController extends Controller
      * Central method for quest lookup to maintain consistency
      * and proper error handling.
      *
-     * @param int|string|null $uuid Quest UUID (string) or ID (int) to find.
-     *                               Falls back to the session quest ID when null.
+     * @param int|string|null $uuid Quest UUID or legacy/internal numeric ID; null uses the session quest.
      * @return Quest Found quest model
      * @throws NotFoundHttpException if quest not found
      */

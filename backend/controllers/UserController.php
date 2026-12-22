@@ -172,26 +172,26 @@ class UserController extends Controller
     /**
      * Displays a single User model.
      *
-     * @param int $id Primary Key
+     * @param string $uuid UUID
      * @return string
      * @throws NotFoundHttpException if the model cannot be found
      */
-    public function actionView(int $id): string
+    public function actionView(string $uuid): string
     {
         return $this->render('view', [
-                    'model' => $this->findModel($id),
+                    'model' => $this->findModel($uuid),
         ]);
     }
 
     /**
      *
-     * @param int $id
+     * @param string $uuid UUID
      * @return Response
      * @throws NotFoundHttpException
      */
-    public function actionDelete(int $id): Response
+    public function actionDelete(string $uuid): Response
     {
-        $model = $this->findModel($id);
+        $model = $this->findModel($uuid);
         if (Status::changeStatus($model, AppStatus::DELETED->value)) {
             return $this->redirect(['index']);
         }
@@ -200,13 +200,13 @@ class UserController extends Controller
 
     /**
      *
-     * @param int $id
+     * @param string $uuid UUID
      * @return Response
      * @throws NotFoundHttpException
      */
-    public function actionValidate(int $id): Response
+    public function actionValidate(string $uuid): Response
     {
-        $model = $this->findModel($id);
+        $model = $this->findModel($uuid);
         if (Status::changeStatus($model, AppStatus::ACTIVE->value)) {
             return $this->redirect(['index']);
         }
@@ -215,13 +215,13 @@ class UserController extends Controller
 
     /**
      *
-     * @param int $id
+     * @param string $uuid UUID
      * @return Response
      * @throws NotFoundHttpException
      */
-    public function actionRestore(int $id): Response
+    public function actionRestore(string $uuid): Response
     {
-        $model = $this->findModel($id);
+        $model = $this->findModel($uuid);
         if (Status::changeStatus($model, AppStatus::INACTIVE->value)) {
             return $this->redirect(['index']);
         }
@@ -229,16 +229,16 @@ class UserController extends Controller
     }
 
     /**
-     * Finds the User model based on its primary key value.
+     * Finds the User model based on its UUID.
      * If the model is not found, a 404 HTTP exception will be thrown.
      *
-     * @param int $id Primary Key
+     * @param string $uuid UUID
      * @return User the loaded model
      * @throws NotFoundHttpException if the model cannot be found
      */
-    protected function findModel(int $id): User
+    protected function findModel(string $uuid): User
     {
-        if (($model = User::findOne(['id' => $id])) !== null) {
+        if (($model = User::findOne(['uuid' => $uuid])) !== null) {
             return $model;
         }
 
