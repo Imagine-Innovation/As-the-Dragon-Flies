@@ -9,10 +9,33 @@ use common\models\PlayerItem;
 
 class PlayerTest extends Unit
 {
+    private const UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/';
+
     /**
      * @var \common\tests\UnitTester
      */
     protected $tester;
+
+    public function testNewPlayerGetsUuidV7(): void
+    {
+        $player = new Player();
+
+        $player->beforeValidate();
+        $secondPlayer = new Player();
+        $secondPlayer->beforeValidate();
+
+        $this->assertMatchesRegularExpression(self::UUID_PATTERN, $player->uuid);
+        $this->assertMatchesRegularExpression(self::UUID_PATTERN, $secondPlayer->uuid);
+        $this->assertNotSame($player->uuid, $secondPlayer->uuid);
+    }
+
+    public function testUuidNotMassAssignable(): void
+    {
+        $player = new Player();
+        $safeAttributes = $player->safeAttributes();
+
+        $this->assertNotContains('uuid', $safeAttributes);
+    }
 
     public function testRulesDefinition(): void
     {

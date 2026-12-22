@@ -1,11 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace common\models;
 
 use common\components\AppStatus;
 use common\helpers\LevelHelper;
 use common\helpers\RichTextHelper;
 use common\helpers\SaveHelper;
+use common\helpers\Utilities;
 use common\models\Image;
 use common\models\PlayerCoin;
 use common\models\Weapon;
@@ -15,6 +18,7 @@ use Yii;
  * This is the model class for table "player".
  *
  * @property int $id Primary key
+ * @property string $uuid UUID
  * @property int $class_id Foreign key to “character_class” table
  * @property int $level Level of the player, between 1 and 20
  * @property int $user_id Foreign key to “user” table
@@ -132,9 +136,11 @@ class Player extends \yii\db\ActiveRecord
             [['status'], 'in', 'range' => AppStatus::getValuesForPlayer()],
             [['experience_points'], 'default', 'value' => 0],
             [['armor_class'], 'default', 'value' => 10],
-            [['class_id', 'user_id', 'race_id', 'background_id'], 'required'],
+            [['class_id', 'user_id', 'race_id', 'background_id', 'uuid'], 'required'],
             [['class_id', 'level', 'user_id', 'race_id', 'background_id', 'alignment_id', 'image_id', 'quest_id', 'status', 'age', 'experience_points', 'hit_points', 'max_hit_points', 'armor_class', 'speed', 'created_at', 'updated_at',
                 'head_item_id', 'chest_item_id', 'right_hand_item_id', 'left_hand_item_id', 'back_item_id'], 'integer'],
+            [['uuid'], 'string', 'max' => 64],
+            [['uuid'], 'unique'],
             [['head_item_id'], 'exist', 'skipOnError' => true, 'targetClass' => PlayerItem::class, 'targetAttribute' => ['id' => 'player_id', 'head_item_id' => 'item_id']],
             [['chest_item_id'], 'exist', 'skipOnError' => true, 'targetClass' => PlayerItem::class, 'targetAttribute' => ['id' => 'player_id', 'chest_item_id' => 'item_id']],
             [['right_hand_item_id'], 'exist', 'skipOnError' => true, 'targetClass' => PlayerItem::class, 'targetAttribute' => ['id' => 'player_id', 'right_hand_item_id' => 'item_id']],
@@ -163,6 +169,7 @@ class Player extends \yii\db\ActiveRecord
     {
         return [
             'id' => 'Primary key',
+            'uuid' => 'UUID',
             'class_id' => 'Foreign key to “character_class” table',
             'level' => 'Level',
             'user_id' => 'Foreign key to “user” table',
@@ -189,6 +196,27 @@ class Player extends \yii\db\ActiveRecord
             'left_hand_item_id' => 'Optional foreign key to “player_item” table. Item handled in the left hand',
             'back_item_id' => 'Optional foreign key to “player_item” table. Item carried on the back',
         ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function scenarios(): array
+    {
+        $scenarios = parent::scenarios();
+        $scenarios[self::SCENARIO_DEFAULT] = array_diff($scenarios[self::SCENARIO_DEFAULT], ['uuid']);
+        return $scenarios;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function beforeValidate(): bool
+    {
+        if ($this->isNewRecord) {
+            $this->uuid = Utilities::uuid7();
+        }
+        return parent::beforeValidate();
     }
 
     /**

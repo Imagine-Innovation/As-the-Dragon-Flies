@@ -24,5 +24,6 @@ Console application (`app-console`). It currently holds **no custom command** (`
 | `m261119_120000_drop_quest_session_table` | Drops the unused `quest_session` table |
 | `m261120_100000_merge_player_body_into_player` | Moves equipped item slots from `player_body` into `player` |
 | `m261222_090000_add_uuid_to_user_table` | Adds and backfills unique, lowercase UUIDv7 values for existing users, then enforces `NOT NULL` and a unique index; rollback preserves pre-existing schema objects |
+| `m261222_100000_add_uuid_to_player_table` | Adds and backfills unique, lowercase UUIDv7 values for existing players, then enforces `NOT NULL` and a unique index; rollback preserves pre-existing schema objects |
 
 > **Note:** the database schema is **not** built from migrations: it comes from the SQL dump `v03.sql` (MariaDB 10.11, 118 tables), and migrations only record later changes. See [local setup](/runbooks/local-setup.md) and [migrations](/runbooks/migrations.md).

@@ -1,6 +1,7 @@
 <?php
 
 use common\components\AccessRightsManager;
+use common\models\Player;
 use common\models\User;
 use common\widgets\Button;
 use yii\helpers\Url;
@@ -10,8 +11,9 @@ use yii\helpers\Url;
 /** @var string $controller */
 /** @var array $actions */
 /** @var bool $isOwner */
-$routeParam = $model instanceof User ? 'uuid' : 'id';
-$routeValue = $model instanceof User ? $model->uuid : $model->id;
+$usesUuid = $model instanceof User || $model instanceof Player;
+$routeParam = $usesUuid ? 'uuid' : 'id';
+$routeValue = $usesUuid ? $model->uuid : $model->id;
 ?>
 <div class="actions">
     <?php

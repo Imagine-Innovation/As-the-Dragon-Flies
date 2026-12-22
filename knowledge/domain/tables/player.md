@@ -4,7 +4,7 @@ title: "player table"
 description: "Main player feature table. Model common\\models\\Player."
 tags: [domain, table, player]
 status: draft
-generated: { by: microsoft-copilot/cowork, at: 2026-12-10T08:30:00+01:00 }
+generated: { by: vibe/1.0, at: 2026-12-22T10:22:08+00:00 }
 # verified: { by: François Gros, at: 2026-12-10T16:30:00+01:00 }
 # stale_after: YYYY-MM-DDT00:00:00Z
 sources:
@@ -23,6 +23,7 @@ Main player feature table
 | Column | Type | Nullable | Comment |
 |---|---|---|---|
 | `id` 🔑 | `int(10) unsigned` | no | Primary key |
+| `uuid` | `varchar(64)` | no | UUIDv7, generated for new players |
 | `class_id` | `int(10) unsigned` | no | Foreign key to “character_class” table |
 | `level_id` | `int(10) unsigned` | no | Foreign key to “level” table |
 | `user_id` | `int(10) unsigned` | no | Foreign key to “user” table |
