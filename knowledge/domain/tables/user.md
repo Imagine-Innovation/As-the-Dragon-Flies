@@ -4,7 +4,7 @@ title: "user table"
 description: "Table user. Model common\\models\\User."
 tags: [domain, table, identity]
 status: draft
-generated: { by: microsoft-copilot/cowork, at: 2026-12-10T08:30:00+01:00 }
+generated: { by: vibe/1.0, at: 2026-12-22T08:27:45+00:00 }
 # verified: { by: François Gros, at: 2026-12-10T16:30:00+01:00 }
 # stale_after: YYYY-MM-DDT00:00:00Z
 sources:
@@ -23,6 +23,7 @@ sources:
 | Column | Type | Nullable | Comment |
 |---|---|---|---|
 | `id` 🔑 | `int(10) unsigned` | no | Primary key |
+| `uuid` | `varchar(64)` | no | UUIDv7, generated for new users |
 | `username` | `varchar(255)` | no | Username |
 | `fullname` | `varchar(64)` | yes | Fullname |
 | `language` | `varchar(8)` | no | User language |

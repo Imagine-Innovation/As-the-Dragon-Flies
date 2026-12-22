@@ -4,7 +4,7 @@ title: "quest table"
 description: "New occurence of a story. Model common\\models\\Quest."
 tags: [domain, table, quest]
 status: draft
-generated: { by: microsoft-copilot/cowork, at: 2026-12-10T08:30:00+01:00 }
+generated: { by: vibe/1.0, at: 2026-12-22T08:27:45+00:00 }
 # verified: { by: François Gros, at: 2026-12-10T16:30:00+01:00 }
 # stale_after: YYYY-MM-DDT00:00:00Z
 sources:
@@ -23,6 +23,7 @@ New occurence of a story
 | Column | Type | Nullable | Comment |
 |---|---|---|---|
 | `id` 🔑 | `int(10) unsigned` | no | Primary key |
+| `uuid` | `varchar(64)` | no | UUIDv7, generated for new quests |
 | `story_id` | `int(10) unsigned` | no | Foreign key to “story” table |
 | `current_chapter_id` | `int(10) unsigned` | yes | Optional foreign key to “chapter” table |
 | `current_player_id` | `int(10) unsigned` | yes | Optional foreign key to “player” table |
