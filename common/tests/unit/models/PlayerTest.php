@@ -19,6 +19,7 @@ class PlayerTest extends Unit
     public function testNewPlayerGetsUuidV7(): void
     {
         $player = new Player();
+        $player->uuid = 'submitted-uuid-should-be-overwritten';
 
         $player->beforeValidate();
         $secondPlayer = new Player();
@@ -27,6 +28,7 @@ class PlayerTest extends Unit
         $this->assertMatchesRegularExpression(self::UUID_PATTERN, $player->uuid);
         $this->assertMatchesRegularExpression(self::UUID_PATTERN, $secondPlayer->uuid);
         $this->assertNotSame($player->uuid, $secondPlayer->uuid);
+        $this->assertNotSame('submitted-uuid-should-be-overwritten', $player->uuid);
     }
 
     public function testExistingPlayerKeepsUuid(): void
@@ -35,7 +37,9 @@ class PlayerTest extends Unit
         $player = new Player();
         $player->uuid = $uuid;
         $player->setIsNewRecord(false);
+        $player->setOldAttributes(['uuid' => $uuid]);
 
+        $player->uuid = 'different-uuid';
         $player->beforeValidate();
 
         $this->assertSame($uuid, $player->uuid);

@@ -201,8 +201,10 @@ class Player extends \yii\db\ActiveRecord
      */
     public function beforeValidate(): bool
     {
-        if ($this->isNewRecord && empty($this->uuid)) {
+        if ($this->isNewRecord) {
             $this->uuid = Utilities::uuid7();
+        } else {
+            $this->uuid = $this->getOldAttribute('uuid');
         }
         return parent::beforeValidate();
     }

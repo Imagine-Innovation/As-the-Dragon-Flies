@@ -222,17 +222,22 @@ class PlayerController extends Controller
     }
 
     /**
-     * Finds the Player model based on its UUID.
+     * Finds the Player model based on its UUID or legacy numeric ID.
      * If the model is not found, a 404 HTTP exception will be thrown.
-     * @param string $uuid UUID
+     * @param string $uuid UUID or numeric ID
      * @return Player the loaded model
      * @throws NotFoundHttpException if the model cannot be found
      */
     protected function findModel(string $uuid): Player
     {
         $query = Player::find()
-                ->with(['race', 'class', 'background', 'playerAbilities', 'playerSkills', 'playerTraits'])
-                ->where(['uuid' => $uuid]);
+                ->with(['race', 'class', 'background', 'playerAbilities', 'playerSkills', 'playerTraits']);
+
+        if (is_numeric($uuid)) {
+            $query->where(['id' => (int) $uuid]);
+        } else {
+            $query->where(['uuid' => $uuid]);
+        }
 
         $user = Yii::$app->user->identity;
         if (!$user->is_admin) {

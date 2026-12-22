@@ -26,7 +26,7 @@ sources:
 - `TableFilter`
 
 ## `ActionButtons` and shared user/player links
-Action button URLs and `Status::hyperlink()` use `uuid` for `User` and `Player` models and retain `id` for other models. This keeps user-facing URLs UUID-based without changing numeric internal AJAX routes.
+Action button URLs and `Status::hyperlink()` use `uuid` for `User` and `Player` models and retain `id` for other models. Player controllers accept numeric IDs as a fallback for legacy links. This keeps user-facing URLs UUID-based without changing numeric internal AJAX routes.
 
 ## `MarkDown` Widget (`common/widgets/MarkDown.php`)
 Provides server-side Markdown parsing with custom RPG syntax extensions:

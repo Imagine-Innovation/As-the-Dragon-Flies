@@ -1,7 +1,7 @@
 # Project Memory Update Log
 
 ## 2026-12-22
-* **Update**: Add UUIDv7 generation for players and UUID-based player routes in [player](/domain/tables/player.md), [backend](/architecture/backend.md), and [common widgets](/architecture/common-widgets.md) (vibe/player-uuid-99d4e8).
+* **Update**: Add UUIDv7 generation for players with migration, UUID-based player routes with numeric ID fallback, and knowledge updates in [player](/domain/tables/player.md), [backend](/architecture/backend.md), [frontend](/architecture/frontend.md), [console](/architecture/console.md), and [common widgets](/architecture/common-widgets.md) (vibe/player-uuid-99d4e8).
 * **Update**: Preserve pre-existing user UUID schema objects during migration rollback in [console](/architecture/console.md) (vibe/user-uuid-f93dd2).
 * **Update**: Normalize UUID casing during the user backfill to support case-insensitive database collations in [console](/architecture/console.md) (vibe/user-uuid-f93dd2).
 * **Update**: Preserve legacy numeric quest-ID fallback while generating UUID URLs in [VTT](/architecture/frontend-vtt.md) (vibe/user-uuid-f93dd2).
