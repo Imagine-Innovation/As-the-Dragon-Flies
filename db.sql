@@ -14887,6 +14887,7 @@ CREATE TABLE `player` (
 LOCK TABLES `player` WRITE;
 /*!40000 ALTER TABLE `player` DISABLE KEYS */;
 INSERT INTO `player` VALUES
+(0,'01a29e00-41dd-7e7b-b599-d49c43d09216',8,5,7,1,NULL,NULL,NULL,NULL,1,9,NULL,NULL,'On several occasions, you noticed someone following you. You have seen this person many times, but never spoken to them. The few times you tried to approach him, he disappeared. So you wonder what this person wants from you, and why he is following you.',0,10,10,10,NULL,1797947146,1797947146,NULL,NULL,NULL,NULL,NULL),
 (1,'00000000-0000-75c4-be80-17e2f6106c19',12,1,17,5,5,NULL,NULL,'Game Master',20,10,NULL,NULL,'You are the Game Master. This player is a build-in player. It MUST have ID=1!',0,10,10,10,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),
 (2,'0199630b-1de8-7a41-be31-3a7769b2afad',8,12,7,3,1,89,NULL,'Helberen',1,10,'M',78,'You were raised by a good dragon (or other extremely intelligent and powerful creature) and taught to think like one. You respect dragons for what they are, crafty and intelligent creatures, but you have also learned to avoid, perhaps even fear, evil dragons.',100,87,110,10,NULL,1758303297,1758303774,NULL,NULL,NULL,NULL,NULL),
 (3,'0199fd04-fe78-7046-b6f3-b3a916353c2b',5,8,17,3,5,308,NULL,'Bardeid Dumein',1,10,'M',29,'On several occasions, you noticed someone following you. You have seen this person many times, but never spoken to them. The few times you tried to approach him, he disappeared. So you wonder what this person wants from you, and why he is following you.',14,1,10,10,NULL,1760886587,1760886755,NULL,NULL,NULL,NULL,NULL),
@@ -21594,4 +21595,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-22  8:29:20
+-- Dump completed on 2026-12-24 15:24:42
