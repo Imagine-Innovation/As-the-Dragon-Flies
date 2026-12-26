@@ -210,7 +210,7 @@ class PlayerBuilderController extends Controller
         }
 
         $request = Yii::$app->request;
-        $playerId = $request->post('playerId');
+        $playerId = (int) $request->post('playerId');
         $player = $this->findModel($playerId);
 
         $skills = BuilderComponent::initPlayerSkills($player);
@@ -240,7 +240,7 @@ class PlayerBuilderController extends Controller
         }
 
         $request = Yii::$app->request;
-        $playerId = $request->post('playerId');
+        $playerId = (int) $request->post('playerId');
         $player = $this->findModel($playerId);
 
         $languages = BuilderComponent::initPlayerLanguages($player);
@@ -271,8 +271,8 @@ class PlayerBuilderController extends Controller
         }
 
         $request = Yii::$app->request;
-        $playerId = $request->post('playerId');
-        $languageId = $request->post('languageId');
+        $playerId = (int) $request->post('playerId');
+        $languageId = (int) $request->post('languageId');
         $selected = $request->post('selected');
         if ($selected) {
             $this->addLanguage($playerId, $languageId);
@@ -336,7 +336,7 @@ class PlayerBuilderController extends Controller
         }
 
         $request = Yii::$app->request;
-        $playerId = $request->post('playerId');
+        $playerId = (int) $request->post('playerId');
         $player = $this->findModel($playerId);
         BuilderComponent::initTraits($player);
 
@@ -362,7 +362,7 @@ class PlayerBuilderController extends Controller
         }
 
         $request = Yii::$app->request;
-        $playerId = $request->post('playerId');
+        $playerId = (int) $request->post('playerId');
         $player = $this->findModel($playerId);
 
         $endowmentTable = $player->getInitialEndowment();
@@ -547,7 +547,7 @@ class PlayerBuilderController extends Controller
         }
 
         $request = Yii::$app->request;
-        $playerId = $request->post('playerId');
+        $playerId = (int) $request->post('playerId');
         $player = $this->findModel($playerId);
 
         $itemIds = $request->post('itemIds');
@@ -673,7 +673,7 @@ class PlayerBuilderController extends Controller
         }
 
         $request = Yii::$app->request;
-        $playerId = $request->post('playerId');
+        $playerId = (int) $request->post('playerId');
         $player = $this->findModel($playerId);
 
         $skillId = $request->post('skillId');
@@ -698,7 +698,7 @@ class PlayerBuilderController extends Controller
         }
 
         $request = Yii::$app->request;
-        $playerId = $request->post('playerId');
+        $playerId = (int) $request->post('playerId');
         $player = $this->findModel($playerId);
         $abilities = $request->post('abilities');
         foreach ($player->playerAbilities as $playerAbility) {
