@@ -38,25 +38,37 @@ class PlayerBuilder extends Player
         }
         $this->updated_at = $ts;
 
-        $success = parent::save($runValidation, $attributeNames);
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            $success = parent::save($runValidation, $attributeNames);
 
-        if (!$this->playerTraits) {
-            BuilderComponent::initTraits($this);
+            if (!$success) {
+                $transaction->rollBack();
+                return false;
+            }
+
+            if (!$this->playerTraits) {
+                BuilderComponent::initTraits($this);
+            }
+
+            if (!$this->playerCoins) {
+                BuilderComponent::initCoinage($this);
+            }
+
+            if (!$this->playerAbilities) {
+                BuilderComponent::initAbilities($this);
+            }
+
+            if (!$this->playerSkills) {
+                BuilderComponent::initSkills($this);
+            }
+
+            $transaction->commit();
+            return true;
+        } catch (\Throwable $e) {
+            $transaction->rollBack();
+            throw $e;
         }
-
-        if (!$this->playerCoins) {
-            BuilderComponent::initCoinage($this);
-        }
-
-        if (!$this->playerAbilities) {
-            BuilderComponent::initAbilities($this);
-        }
-
-        if (!$this->playerSkills) {
-            BuilderComponent::initSkills($this);
-        }
-
-        return $success;
     }
 
     /**
