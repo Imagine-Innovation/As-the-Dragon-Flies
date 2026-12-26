@@ -22,7 +22,6 @@ use frontend\components\BuilderComponent;
 use frontend\models\PlayerBuilder;
 use Yii;
 use yii\filters\AccessControl;
-use yii\web\BadRequestHttpException;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
@@ -211,6 +210,9 @@ class PlayerBuilderController extends Controller
         }
 
         $playerId = $this->getPostedPlayerId();
+        if ($playerId === null) {
+            return ['error' => true, 'msg' => 'Invalid player ID'];
+        }
         $player = $this->findModel($playerId);
 
         $skills = BuilderComponent::initPlayerSkills($player);
@@ -240,6 +242,9 @@ class PlayerBuilderController extends Controller
         }
 
         $playerId = $this->getPostedPlayerId();
+        if ($playerId === null) {
+            return ['error' => true, 'msg' => 'Invalid player ID'];
+        }
         $player = $this->findModel($playerId);
 
         $languages = BuilderComponent::initPlayerLanguages($player);
@@ -271,9 +276,12 @@ class PlayerBuilderController extends Controller
 
         $request = Yii::$app->request;
         $playerId = $this->getPostedPlayerId();
+        if ($playerId === null) {
+            return ['error' => true, 'msg' => 'Invalid player ID'];
+        }
         $languageId = $request->post('languageId');
         if (!is_scalar($languageId) || filter_var($languageId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
-            throw new BadRequestHttpException('Invalid language ID');
+            return ['error' => true, 'msg' => 'Invalid language ID'];
         }
         $languageId = (int) $languageId;
         $this->findModel($playerId);
@@ -340,6 +348,9 @@ class PlayerBuilderController extends Controller
         }
 
         $playerId = $this->getPostedPlayerId();
+        if ($playerId === null) {
+            return ['error' => true, 'msg' => 'Invalid player ID'];
+        }
         $player = $this->findModel($playerId);
         BuilderComponent::initTraits($player);
 
@@ -365,6 +376,9 @@ class PlayerBuilderController extends Controller
         }
 
         $playerId = $this->getPostedPlayerId();
+        if ($playerId === null) {
+            return ['error' => true, 'msg' => 'Invalid player ID'];
+        }
         $player = $this->findModel($playerId);
 
         $endowmentTable = $player->getInitialEndowment();
@@ -549,6 +563,9 @@ class PlayerBuilderController extends Controller
         }
 
         $playerId = $this->getPostedPlayerId();
+        if ($playerId === null) {
+            return ['error' => true, 'msg' => 'Invalid player ID'];
+        }
         $player = $this->findModel($playerId);
 
         $itemIds = $this->request->post('itemIds');
@@ -674,6 +691,9 @@ class PlayerBuilderController extends Controller
         }
 
         $playerId = $this->getPostedPlayerId();
+        if ($playerId === null) {
+            return ['error' => true, 'msg' => 'Invalid player ID'];
+        }
         $player = $this->findModel($playerId);
 
         $skillId = $this->request->post('skillId');
@@ -698,6 +718,9 @@ class PlayerBuilderController extends Controller
         }
 
         $playerId = $this->getPostedPlayerId();
+        if ($playerId === null) {
+            return ['error' => true, 'msg' => 'Invalid player ID'];
+        }
         $player = $this->findModel($playerId);
         $abilities = $this->request->post('abilities');
         foreach ($player->playerAbilities as $playerAbility) {
@@ -781,14 +804,13 @@ class PlayerBuilderController extends Controller
 
     /**
      * Gets and validates the player ID from POST data.
-     * @return int The validated player ID
-     * @throws BadRequestHttpException if the player ID is invalid
+     * @return int|null The validated player ID, or null if invalid
      */
-    private function getPostedPlayerId(): int
+    private function getPostedPlayerId(): ?int
     {
         $playerId = $this->request->post('playerId');
         if (!is_scalar($playerId) || filter_var($playerId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
-            throw new BadRequestHttpException('Invalid player ID');
+            return null;
         }
         return (int) $playerId;
     }
