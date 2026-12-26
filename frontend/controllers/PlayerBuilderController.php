@@ -311,18 +311,18 @@ class PlayerBuilderController extends Controller
      */
     private function addLanguage(int $playerId, int $languageId): void
     {
-        $playerLanguage = PlayerLanguage::findOne([
+        $playerLanguage = new PlayerLanguage([
             'player_id' => $playerId,
             'language_id' => $languageId,
         ]);
 
-        if (!$playerLanguage) {
-            $playerLanguage = new PlayerLanguage([
-                'player_id' => $playerId,
-                'language_id' => $languageId,
-            ]);
-
+        try {
             SaveHelper::save($playerLanguage);
+        } catch (\yii\db\IntegrityException $e) {
+            if (($e->errorInfo[1] ?? null) === 1062) {
+                return;
+            }
+            throw $e;
         }
     }
 
