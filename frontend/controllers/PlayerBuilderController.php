@@ -22,6 +22,7 @@ use frontend\components\BuilderComponent;
 use frontend\models\PlayerBuilder;
 use Yii;
 use yii\filters\AccessControl;
+use yii\web\BadRequestHttpException;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
@@ -209,8 +210,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $request = Yii::$app->request;
-        $playerId = (int) $request->post('playerId');
+        $playerId = $this->getPostedPlayerId();
         $player = $this->findModel($playerId);
 
         $skills = BuilderComponent::initPlayerSkills($player);
@@ -239,8 +239,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $request = Yii::$app->request;
-        $playerId = (int) $request->post('playerId');
+        $playerId = $this->getPostedPlayerId();
         $player = $this->findModel($playerId);
 
         $languages = BuilderComponent::initPlayerLanguages($player);
@@ -271,8 +270,9 @@ class PlayerBuilderController extends Controller
         }
 
         $request = Yii::$app->request;
-        $playerId = (int) $request->post('playerId');
+        $playerId = $this->getPostedPlayerId();
         $languageId = (int) $request->post('languageId');
+        $this->findModel($playerId);
         $selected = $request->post('selected');
         if ($selected) {
             $this->addLanguage($playerId, $languageId);
@@ -335,8 +335,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $request = Yii::$app->request;
-        $playerId = (int) $request->post('playerId');
+        $playerId = $this->getPostedPlayerId();
         $player = $this->findModel($playerId);
         BuilderComponent::initTraits($player);
 
@@ -361,8 +360,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $request = Yii::$app->request;
-        $playerId = (int) $request->post('playerId');
+        $playerId = $this->getPostedPlayerId();
         $player = $this->findModel($playerId);
 
         $endowmentTable = $player->getInitialEndowment();
@@ -546,11 +544,10 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $request = Yii::$app->request;
-        $playerId = (int) $request->post('playerId');
+        $playerId = $this->getPostedPlayerId();
         $player = $this->findModel($playerId);
 
-        $itemIds = $request->post('itemIds');
+        $itemIds = $this->request->post('itemIds');
         $itemQuantityList = empty($itemIds) ? [] : $this->getItemQuantityFromJson($itemIds);
         if ($itemQuantityList === []) {
             return ['error' => true, 'msg' => 'Missing item ids'];
@@ -672,13 +669,12 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $request = Yii::$app->request;
-        $playerId = (int) $request->post('playerId');
+        $playerId = $this->getPostedPlayerId();
         $player = $this->findModel($playerId);
 
-        $skillId = $request->post('skillId');
+        $skillId = $this->request->post('skillId');
         $skill = FindModelHelper::findSkill(['id' => $skillId]);
-        $isProficient = $request->post('isProficient');
+        $isProficient = $this->request->post('isProficient');
 
         BuilderComponent::updateSkill($player, $skill, $isProficient);
 
@@ -697,10 +693,9 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $request = Yii::$app->request;
-        $playerId = (int) $request->post('playerId');
+        $playerId = $this->getPostedPlayerId();
         $player = $this->findModel($playerId);
-        $abilities = $request->post('abilities');
+        $abilities = $this->request->post('abilities');
         foreach ($player->playerAbilities as $playerAbility) {
             $ability_id = $playerAbility->ability_id;
             $score = $abilities[$ability_id];
@@ -724,8 +719,11 @@ class PlayerBuilderController extends Controller
 
         if ($this->request->isPost) {
             $post = (array) $this->request->post();
-            if ($playerBuilder->load($post) && $playerBuilder->save()) {
-                return $this->response->redirect(['update', 'uuid' => $playerBuilder->uuid]);
+            if ($playerBuilder->load($post)) {
+                $playerBuilder->user_id = Yii::$app->user->identity->id;
+                if ($playerBuilder->save()) {
+                    return $this->response->redirect(['update', 'uuid' => $playerBuilder->uuid]);
+                }
             }
         } else {
             $playerBuilder->loadDefaultValues();
@@ -775,6 +773,20 @@ class PlayerBuilderController extends Controller
     {
         $model = $this->findModelByUuid($this->resolveIdentifier($uuid));
         return $this->response->redirect(['player/view', 'uuid' => $model->getAttribute('uuid')]);
+    }
+
+    /**
+     * Gets and validates the player ID from POST data.
+     * @return int The validated player ID
+     * @throws BadRequestHttpException if the player ID is invalid
+     */
+    private function getPostedPlayerId(): int
+    {
+        $playerId = $this->request->post('playerId');
+        if (!is_scalar($playerId) || filter_var($playerId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            throw new BadRequestHttpException('Invalid player ID');
+        }
+        return (int) $playerId;
     }
 
     /**
