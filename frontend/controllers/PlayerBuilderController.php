@@ -325,7 +325,7 @@ class PlayerBuilderController extends Controller
         ]);
 
         try {
-            SaveHelper::save($playerLanguage);
+            $playerLanguage->save(false);
         } catch (\yii\db\IntegrityException $e) {
             if (($e->errorInfo[1] ?? null) === 1062) {
                 return;
