@@ -1,8 +1,5 @@
 # Project Memory Update Log
 
-## 2026-12-26
-* **Update**: Fix missing AUTO_INCREMENT on player.id column causing duplicate entry errors, add migration and update schema documentation in [player](/domain/tables/player.md) (vibe/fix-player-auto-increment).
-
 ## 2026-12-22
 * **Update**: Add UUIDv7 generation for players with migration, UUID-based player routes with numeric ID fallback, and knowledge updates in [player](/domain/tables/player.md), [backend](/architecture/backend.md), [frontend](/architecture/frontend.md), [console](/architecture/console.md), and [common widgets](/architecture/common-widgets.md) (vibe/player-uuid-99d4e8).
 * **Update**: Preserve pre-existing user UUID schema objects during migration rollback in [console](/architecture/console.md) (vibe/user-uuid-f93dd2).

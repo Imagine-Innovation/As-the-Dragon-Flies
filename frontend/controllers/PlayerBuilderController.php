@@ -271,7 +271,11 @@ class PlayerBuilderController extends Controller
 
         $request = Yii::$app->request;
         $playerId = $this->getPostedPlayerId();
-        $languageId = (int) $request->post('languageId');
+        $languageId = $request->post('languageId');
+        if (!is_scalar($languageId) || filter_var($languageId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            throw new BadRequestHttpException('Invalid language ID');
+        }
+        $languageId = (int) $languageId;
         $this->findModel($playerId);
         $selected = $request->post('selected');
         if ($selected) {
