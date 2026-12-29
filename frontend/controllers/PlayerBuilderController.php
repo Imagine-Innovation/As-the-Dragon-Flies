@@ -35,6 +35,7 @@ use yii\web\Response;
  */
 class PlayerBuilderController extends Controller
 {
+    private const int MYSQL_ERROR_DUPLICATE_ENTRY = 1062;
 
     /**
      * @inheritDoc
@@ -327,7 +328,7 @@ class PlayerBuilderController extends Controller
         try {
             $playerLanguage->save(false);
         } catch (\yii\db\IntegrityException $e) {
-            if (($e->errorInfo[1] ?? null) === 1062) {
+            if (($e->errorInfo[1] ?? null) === self::MYSQL_ERROR_DUPLICATE_ENTRY) {
                 return;
             }
             throw $e;
