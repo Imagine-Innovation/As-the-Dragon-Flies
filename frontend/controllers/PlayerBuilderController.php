@@ -809,7 +809,7 @@ class PlayerBuilderController extends Controller
     private function getPostedPlayerId(): ?int
     {
         $playerId = $this->request->post('playerId');
-        if (!is_scalar($playerId) || filter_var($playerId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+        if (!is_scalar($playerId) || filter_var($playerId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) === false) {
             return null;
         }
         return (int) $playerId;
