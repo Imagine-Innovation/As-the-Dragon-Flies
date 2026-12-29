@@ -213,7 +213,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $playerId = $this->getPostedPlayerId();
+        $playerId = $this->getPostedInt('playerId', null, 0);
         if ($playerId === null) {
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
@@ -245,7 +245,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $playerId = $this->getPostedPlayerId();
+        $playerId = $this->getPostedInt('playerId', null, 0);
         if ($playerId === null) {
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
@@ -278,18 +278,16 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $request = Yii::$app->request;
-        $playerId = $this->getPostedPlayerId();
+        $playerId = $this->getPostedInt('playerId', null, 0);
         if ($playerId === null) {
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
-        $languageId = $request->post('languageId');
-        if (!is_scalar($languageId) || filter_var($languageId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+        $languageId = $this->getPostedInt('languageId', null, 1);
+        if ($languageId === null) {
             return ['error' => true, 'msg' => 'Invalid language ID'];
         }
-        $languageId = (int) $languageId;
         $this->findModel($playerId);
-        $selected = $request->post('selected');
+        $selected = $this->request->post('selected');
         if ($selected) {
             $this->addLanguage($playerId, $languageId);
         } else {
@@ -351,7 +349,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $playerId = $this->getPostedPlayerId();
+        $playerId = $this->getPostedInt('playerId', null, 0);
         if ($playerId === null) {
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
@@ -379,7 +377,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $playerId = $this->getPostedPlayerId();
+        $playerId = $this->getPostedInt('playerId', null, 0);
         if ($playerId === null) {
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
@@ -566,7 +564,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $playerId = $this->getPostedPlayerId();
+        $playerId = $this->getPostedInt('playerId', null, 0);
         if ($playerId === null) {
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
@@ -694,7 +692,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $playerId = $this->getPostedPlayerId();
+        $playerId = $this->getPostedInt('playerId', null, 0);
         if ($playerId === null) {
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
@@ -721,7 +719,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $playerId = $this->getPostedPlayerId();
+        $playerId = $this->getPostedInt('playerId', null, 0);
         if ($playerId === null) {
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
@@ -804,19 +802,6 @@ class PlayerBuilderController extends Controller
     {
         $model = $this->findModelByUuid($this->resolveIdentifier($uuid));
         return $this->response->redirect(['player/view', 'uuid' => $model->getAttribute('uuid')]);
-    }
-
-    /**
-     * Gets and validates the player ID from POST data.
-     * @return int|null The validated player ID, or null if invalid
-     */
-    private function getPostedPlayerId(): ?int
-    {
-        $playerId = $this->request->post('playerId');
-        if (!is_scalar($playerId) || filter_var($playerId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) === false) {
-            return null;
-        }
-        return (int) $playerId;
     }
 
     /**
