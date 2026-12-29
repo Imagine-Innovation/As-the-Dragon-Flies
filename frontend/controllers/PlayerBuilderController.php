@@ -93,9 +93,11 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $request = Yii::$app->request;
-        $raceId = $request->post('raceId');
-        $age = $request->post('age', 0);
+        $raceId = $this->getPostedInt('raceId', null, 0);
+        if ($raceId === null) {
+            return ['error' => true, 'msg' => 'Invalid race ID'];
+        }
+        $age = $this->getPostedInt('age', 0, 0);
 
         $ageTable = BuilderComponent::loadAgeTable($raceId);
 
@@ -124,10 +126,12 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $request = Yii::$app->request;
-        $raceId = $request->post('raceId');
-        $gender = $request->post('gender', 'M');
-        $n = $request->post('n', 3);
+        $raceId = $this->getPostedInt('raceId', null, 0);
+        if ($raceId === null) {
+            return ['error' => true, 'msg' => 'Invalid race ID'];
+        }
+        $gender = $this->request->post('gender', 'M');
+        $n = $this->getPostedInt('n', 3, 1);
 
         return [
             'error' => false,
@@ -178,15 +182,14 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $request = Yii::$app->request;
-        $raceId = $request->post('raceId');
-        $classId = $request->post('classId');
-        $gender = $request->post('gender');
+        $raceId = $this->getPostedInt('raceId', 0, 0);
+        $classId = $this->getPostedInt('classId', 0, 0);
+        $gender = $this->request->post('gender');
 
         if ($raceId > 0 && $classId > 0 && $gender) {
-            $imageId = $request->post('imageId');
-            Yii::debug("*** debug *** actionAjaxImages - imageId={$imageId}");
-            return $this->renderImages($raceId, $classId, $gender, is_numeric($imageId) ? (int) $imageId : null);
+            $imageId = $this->getPostedInt('imageId', null, 0);
+            Yii::debug("*** debug *** actionAjaxImages - imageId=" . var_export($imageId, true));
+            return $this->renderImages($raceId, $classId, $gender, $imageId);
         }
         return [
             'error' => true,
@@ -814,6 +817,29 @@ class PlayerBuilderController extends Controller
             return null;
         }
         return (int) $playerId;
+    }
+
+    /**
+     * Gets an integer POST parameter with optional validation.
+     * @param string $key The POST parameter name
+     * @param int|null $default Default value if parameter is missing
+     * @param int $min Minimum allowed value (null for no minimum)
+     * @return int|null The validated integer, or null if invalid
+     */
+    private function getPostedInt(string $key, ?int $default = null, ?int $min = null): ?int
+    {
+        $value = $this->request->post($key);
+        if ($value === null) {
+            return $default;
+        }
+        if (!is_scalar($value)) {
+            return null;
+        }
+        $options = $min !== null ? ['options' => ['min_range' => $min]] : [];
+        if (filter_var($value, FILTER_VALIDATE_INT, $options) === false) {
+            return null;
+        }
+        return (int) $value;
     }
 
     /**
