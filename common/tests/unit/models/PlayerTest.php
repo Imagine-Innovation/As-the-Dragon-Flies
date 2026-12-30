@@ -16,7 +16,7 @@ class PlayerTest extends Unit
      */
     protected $tester;
 
-    public function testNewPlayerGetsUuidV7(): void
+    public function testNewPlayerGetsuuidV7(): void
     {
         $player = new Player();
 

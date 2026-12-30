@@ -23,7 +23,7 @@ New occurence of a story
 | Column | Type | Nullable | Comment |
 |---|---|---|---|
 | `id` 🔑 | `int(10) unsigned` | no | Primary key |
-| `uuid` | `varchar(64)` | no | UUIDv7, generated for new quests |
+| `uuid` | `varchar(64)` | no | uuidV7, generated for new quests |
 | `story_id` | `int(10) unsigned` | no | Foreign key to “story” table |
 | `current_chapter_id` | `int(10) unsigned` | yes | Optional foreign key to “chapter” table |
 | `current_player_id` | `int(10) unsigned` | yes | Optional foreign key to “player” table |

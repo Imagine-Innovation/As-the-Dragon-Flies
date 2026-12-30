@@ -63,7 +63,7 @@ class m261222_100000_add_uuid_to_player_table extends Migration
             }
 
             do {
-                $uuid = Utilities::uuid7();
+                $uuid = Utilities::uuidV7();
             } while (isset($used[$uuid]));
 
             $this->update('{{%player}}', ['uuid' => $uuid], ['id' => $row['id']]);

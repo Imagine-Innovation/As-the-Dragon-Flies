@@ -110,7 +110,7 @@ class Quest extends \yii\db\ActiveRecord
     public function beforeValidate(): bool
     {
         if ($this->isNewRecord && empty($this->uuid)) {
-            $this->uuid = Utilities::uuid7();
+            $this->uuid = Utilities::uuidV7();
         }
         return parent::beforeValidate();
     }

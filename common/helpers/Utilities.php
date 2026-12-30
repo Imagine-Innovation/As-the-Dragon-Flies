@@ -72,7 +72,7 @@ final class Utilities extends Html
     }
 
     /**
-     * generates a v7 UUID (RFC 9562) identifier
+     * Generates a v7 UUID (RFC 9562) identifier
      *
      * tttttttt-tttt-7rrr-vrrr-rrrrrrrrrrrr
      * └─ 48 bits ─┘  │└12┘  │└──── 62 bits ────┘
@@ -81,7 +81,7 @@ final class Utilities extends Html
      * @param int|null $timestamp
      * @return string
      */
-    public static function uuid7(?int $timestamp = null): string
+    public static function uuidV7(?int $timestamp = null): string
     {
         $timestamp ??= (int) (microtime(true) * 1000);
 
