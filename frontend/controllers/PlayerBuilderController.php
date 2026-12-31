@@ -5,6 +5,7 @@ namespace frontend\controllers;
 
 use common\components\AppStatus;
 use common\components\AccessRightsManager;
+use common\helpers\AjaxHelper;
 use common\helpers\FindModelHelper;
 use common\helpers\LevelHelper;
 use common\helpers\SaveHelper;
@@ -93,11 +94,11 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $raceId = $this->getPostedInt('raceId', null, 0);
+        $raceId = AjaxHelper::getPostedInt($this->request, 'raceId', null, 0);
         if ($raceId === null) {
             return ['error' => true, 'msg' => 'Invalid race ID'];
         }
-        $age = $this->getPostedInt('age', 0, 0);
+        $age = AjaxHelper::getPostedInt($this->request, 'age', 0, 0);
 
         $ageTable = BuilderComponent::loadAgeTable($raceId);
 
@@ -126,12 +127,12 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $raceId = $this->getPostedInt('raceId', null, 0);
+        $raceId = AjaxHelper::getPostedInt($this->request, 'raceId', null, 0);
         if ($raceId === null) {
             return ['error' => true, 'msg' => 'Invalid race ID'];
         }
         $gender = $this->request->post('gender', 'M');
-        $n = $this->getPostedInt('n', 3, 1, 10);
+        $n = AjaxHelper::getPostedInt($this->request, 'n', 3, 1, 10);
         if ($n === null) {
             return ['error' => true, 'msg' => 'Invalid name count (must be 1-10)'];
         }
@@ -185,12 +186,12 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $raceId = $this->getPostedInt('raceId', 0, 0);
-        $classId = $this->getPostedInt('classId', 0, 0);
+        $raceId = AjaxHelper::getPostedInt($this->request, 'raceId', 0, 0);
+        $classId = AjaxHelper::getPostedInt($this->request, 'classId', 0, 0);
         $gender = $this->request->post('gender');
 
         if ($raceId > 0 && $classId > 0 && $gender) {
-            $imageId = $this->getPostedInt('imageId', null, 0);
+            $imageId = AjaxHelper::getPostedInt($this->request, 'imageId', null, 0);
             Yii::debug("*** debug *** actionAjaxImages - imageId=" . var_export($imageId, true));
             return $this->renderImages($raceId, $classId, $gender, $imageId);
         }
@@ -216,7 +217,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $playerId = $this->getPostedInt('playerId', null, 0);
+        $playerId = AjaxHelper::getPostedInt($this->request, 'playerId', null, 0);
         if ($playerId === null) {
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
@@ -248,7 +249,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $playerId = $this->getPostedInt('playerId', null, 0);
+        $playerId = AjaxHelper::getPostedInt($this->request, 'playerId', null, 0);
         if ($playerId === null) {
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
@@ -281,11 +282,11 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $playerId = $this->getPostedInt('playerId', null, 0);
+        $playerId = AjaxHelper::getPostedInt($this->request, 'playerId', null, 0);
         if ($playerId === null) {
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
-        $languageId = $this->getPostedInt('languageId', null, 1);
+        $languageId = AjaxHelper::getPostedInt($this->request, 'languageId', null, 1);
         if ($languageId === null) {
             return ['error' => true, 'msg' => 'Invalid language ID'];
         }
@@ -352,7 +353,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $playerId = $this->getPostedInt('playerId', null, 0);
+        $playerId = AjaxHelper::getPostedInt($this->request, 'playerId', null, 0);
         if ($playerId === null) {
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
@@ -380,7 +381,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $playerId = $this->getPostedInt('playerId', null, 0);
+        $playerId = AjaxHelper::getPostedInt($this->request, 'playerId', null, 0);
         if ($playerId === null) {
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
@@ -438,7 +439,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $choice = $this->getPostedInt('choice', null, 0);
+        $choice = AjaxHelper::getPostedInt($this->request, 'choice', null, 0);
         $endowmentId = $this->request->post('endowmentId');
         $equipments = ClassEquipment::findAll(['endowment_id' => $endowmentId]);
 
@@ -566,7 +567,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $playerId = $this->getPostedInt('playerId', null, 0);
+        $playerId = AjaxHelper::getPostedInt($this->request, 'playerId', null, 0);
         if ($playerId === null) {
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
@@ -694,7 +695,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $playerId = $this->getPostedInt('playerId', null, 0);
+        $playerId = AjaxHelper::getPostedInt($this->request, 'playerId', null, 0);
         if ($playerId === null) {
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
@@ -725,7 +726,7 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $playerId = $this->getPostedInt('playerId', null, 0);
+        $playerId = AjaxHelper::getPostedInt($this->request, 'playerId', null, 0);
         if ($playerId === null) {
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
@@ -817,48 +818,6 @@ class PlayerBuilderController extends Controller
     {
         $model = $this->findModelByUuid($this->resolveIdentifier($uuid));
         return $this->response->redirect(['player/view', 'uuid' => $model->getAttribute('uuid')]);
-    }
-
-    /**
-     * Gets an integer POST parameter with optional validation.
-     * @param string $key The POST parameter name
-     * @param int|null $default Default value if parameter is missing
-     * @param int|null $min Minimum allowed value (null for no minimum)
-     * @param int|null $max Maximum allowed value (null for no maximum)
-     * @return int|null The validated integer, or null if invalid
-     */
-    private function getPostedInt(string $key, ?int $default = null, ?int $min = null, ?int $max = null): ?int
-    {
-        $value = $this->request->post($key);
-        if ($value === null) {
-            return $default;
-        }
-        if (!is_scalar($value)) {
-            return null;
-        }
-        $options = $this->buildIntFilterOptions($min, $max);
-        if (filter_var($value, FILTER_VALIDATE_INT, $options) === false) {
-            return null;
-        }
-        return (int) $value;
-    }
-
-    /**
-     * Builds filter options for integer validation.
-     * @param int|null $min Minimum allowed value
-     * @param int|null $max Maximum allowed value
-     * @return array<string, mixed>
-     */
-    private function buildIntFilterOptions(?int $min, ?int $max): array
-    {
-        $options = [];
-        if ($min !== null) {
-            $options['options']['min_range'] = $min;
-        }
-        if ($max !== null) {
-            $options['options']['max_range'] = $max;
-        }
-        return $options;
     }
 
     /**
