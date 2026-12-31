@@ -836,6 +836,21 @@ class PlayerBuilderController extends Controller
         if (!is_scalar($value)) {
             return null;
         }
+        $options = $this->buildIntFilterOptions($min, $max);
+        if (filter_var($value, FILTER_VALIDATE_INT, $options) === false) {
+            return null;
+        }
+        return (int) $value;
+    }
+
+    /**
+     * Builds filter options for integer validation.
+     * @param int|null $min Minimum allowed value
+     * @param int|null $max Maximum allowed value
+     * @return array<string, mixed>
+     */
+    private function buildIntFilterOptions(?int $min, ?int $max): array
+    {
         $options = [];
         if ($min !== null) {
             $options['options']['min_range'] = $min;
@@ -843,10 +858,7 @@ class PlayerBuilderController extends Controller
         if ($max !== null) {
             $options['options']['max_range'] = $max;
         }
-        if (filter_var($value, FILTER_VALIDATE_INT, $options) === false) {
-            return null;
-        }
-        return (int) $value;
+        return $options;
     }
 
     /**
