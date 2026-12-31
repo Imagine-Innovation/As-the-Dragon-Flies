@@ -7,6 +7,7 @@ namespace frontend\tests\unit\controllers;
 use common\models\Outcome;
 use frontend\controllers\GameController;
 use ReflectionMethod;
+use yii\web\Request;
 
 class GameControllerTest extends \Codeception\Test\Unit
 {
@@ -87,5 +88,65 @@ class GameControllerTest extends \Codeception\Test\Unit
             $this->outcomeWithItem(92),
         ];
         $this->assertTrue($this->hasItemOutcome($outcomes));
+    }
+
+    /**
+     * Invokes the private static validateMissionIds() helper with a mocked
+     * request carrying the given POST data.
+     *
+     * @param array<string, mixed> $postData
+     * @return array{error: bool, msg: string, nextMissionId: int|null, currentMissionId: int}
+     */
+    private function validateMissionIds(array $postData): array
+    {
+        $request = $this->createMock(Request::class);
+        $request->method('post')->willReturnCallback(
+            fn(?string $key = null, mixed $default = null) => $key === null ? $postData : ($postData[$key] ?? $default)
+        );
+        $method = new ReflectionMethod(GameController::class, 'validateMissionIds');
+        $method->setAccessible(true);
+        $result = $method->invoke(null, $request);
+        $this->assertIsArray($result);
+        return $result;
+    }
+
+    public function testValidateMissionIdsTreatsEmptyStringsAsOmitted(): void
+    {
+        // jQuery serializes null form values as empty strings: the client
+        // sends nextMissionId='' when no mission transition is pending.
+        $result = $this->validateMissionIds(['nextMissionId' => '', 'missionId' => '']);
+        $this->assertFalse($result['error']);
+        $this->assertNull($result['nextMissionId']);
+        $this->assertSame(0, $result['currentMissionId']);
+    }
+
+    public function testValidateMissionIdsAcceptsOmittedIds(): void
+    {
+        $result = $this->validateMissionIds([]);
+        $this->assertFalse($result['error']);
+        $this->assertNull($result['nextMissionId']);
+        $this->assertSame(0, $result['currentMissionId']);
+    }
+
+    public function testValidateMissionIdsRejectsMalformedNextMissionId(): void
+    {
+        $result = $this->validateMissionIds(['nextMissionId' => 'abc']);
+        $this->assertTrue($result['error']);
+        $this->assertSame('Invalid next mission ID', $result['msg']);
+    }
+
+    public function testValidateMissionIdsRejectsMalformedMissionId(): void
+    {
+        $result = $this->validateMissionIds(['missionId' => 'abc']);
+        $this->assertTrue($result['error']);
+        $this->assertSame('Invalid mission ID', $result['msg']);
+    }
+
+    public function testValidateMissionIdsAcceptsValidIds(): void
+    {
+        $result = $this->validateMissionIds(['nextMissionId' => '5', 'missionId' => '3']);
+        $this->assertFalse($result['error']);
+        $this->assertSame(5, $result['nextMissionId']);
+        $this->assertSame(3, $result['currentMissionId']);
     }
 }

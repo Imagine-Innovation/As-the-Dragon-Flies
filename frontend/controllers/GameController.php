@@ -489,7 +489,7 @@ class GameController extends Controller
 
         // Set the context of the QuestManager to the current QuestProgress
         $questManager = new QuestManager(['questProgress' => $questProgress]);
-        $missionIds = $this->validateMissionIds($request);
+        $missionIds = self::validateMissionIds($request);
         if ($missionIds['error']) {
             return ['error' => true, 'msg' => $missionIds['msg']];
         }
@@ -512,22 +512,33 @@ class GameController extends Controller
 
     /**
      * Validates the optional mission ID parameters of the next-turn request:
-     * a supplied but malformed ID is rejected, while an omitted optional ID
+     * a supplied but malformed ID is rejected, while an omitted or empty ID
      * keeps its previous behavior (null next mission, 0 current mission).
      *
      * @return array{error: bool, msg: string, nextMissionId: int|null, currentMissionId: int}
      */
-    private function validateMissionIds(Request $request): array
+    private static function validateMissionIds(Request $request): array
     {
         $nextMissionId = AjaxHelper::getPostedInt($request, 'nextMissionId');
-        if ($nextMissionId === null && $request->post('nextMissionId') !== null) {
+        if ($nextMissionId === null && self::isSuppliedNonEmpty($request, 'nextMissionId')) {
             return ['error' => true, 'msg' => 'Invalid next mission ID', 'nextMissionId' => null, 'currentMissionId' => 0];
         }
         $currentMissionId = AjaxHelper::getPostedInt($request, 'missionId', 0);
-        if ($currentMissionId === null) {
+        if ($currentMissionId === null && self::isSuppliedNonEmpty($request, 'missionId')) {
             return ['error' => true, 'msg' => 'Invalid mission ID', 'nextMissionId' => $nextMissionId, 'currentMissionId' => 0];
         }
-        return ['error' => false, 'msg' => '', 'nextMissionId' => $nextMissionId, 'currentMissionId' => $currentMissionId];
+        return ['error' => false, 'msg' => '', 'nextMissionId' => $nextMissionId, 'currentMissionId' => $currentMissionId ?? 0];
+    }
+
+    /**
+     * Checks whether a POST parameter was supplied with a non-empty value:
+     * jQuery serializes null form values as empty strings, which optional
+     * parameters must keep treating as omitted.
+     */
+    private static function isSuppliedNonEmpty(Request $request, string $key): bool
+    {
+        $value = $request->post($key);
+        return $value !== null && $value !== '';
     }
 
     /**
