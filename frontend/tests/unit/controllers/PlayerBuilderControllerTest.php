@@ -31,18 +31,11 @@ class PlayerBuilderControllerTest extends \Codeception\Test\Unit
         return $controller;
     }
 
-    private function callGetPostedInt(PlayerBuilderController $controller, string $key, ?int $default = null, ?int $min = null): ?int
+    private function callGetPostedInt(PlayerBuilderController $controller, string $key, ?int $default = null, ?int $min = null, ?int $max = null): ?int
     {
         $method = new ReflectionMethod(PlayerBuilderController::class, 'getPostedInt');
         $method->setAccessible(true);
-        return $method->invoke($controller, $key, $default, $min);
-    }
-
-    private function callGetPostedBool(PlayerBuilderController $controller, string $key, bool $default = false): bool
-    {
-        $method = new ReflectionMethod(PlayerBuilderController::class, 'getPostedBool');
-        $method->setAccessible(true);
-        return $method->invoke($controller, $key, $default);
+        return $method->invoke($controller, $key, $default, $min, $max);
     }
 
     public function testGetPostedIntValidNumericString(): void
@@ -67,6 +60,18 @@ class PlayerBuilderControllerTest extends \Codeception\Test\Unit
     {
         $controller = $this->createControllerWithPost(['playerId' => '-1']);
         $this->assertNull($this->callGetPostedInt($controller, 'playerId', null, 0));
+    }
+
+    public function testGetPostedIntRejectsAboveMaximum(): void
+    {
+        $controller = $this->createControllerWithPost(['n' => '11']);
+        $this->assertNull($this->callGetPostedInt($controller, 'n', 3, 1, 10));
+    }
+
+    public function testGetPostedIntAcceptsAtMaximum(): void
+    {
+        $controller = $this->createControllerWithPost(['n' => '10']);
+        $this->assertSame(10, $this->callGetPostedInt($controller, 'n', 3, 1, 10));
     }
 
     public function testGetPostedIntMissingReturnsDefault(): void
@@ -97,53 +102,5 @@ class PlayerBuilderControllerTest extends \Codeception\Test\Unit
     {
         $controller = $this->createControllerWithPost(['playerId' => '3.14']);
         $this->assertNull($this->callGetPostedInt($controller, 'playerId'));
-    }
-
-    public function testGetPostedBoolValidTrueString(): void
-    {
-        $controller = $this->createControllerWithPost(['isProficient' => '1']);
-        $this->assertTrue($this->callGetPostedBool($controller, 'isProficient'));
-    }
-
-    public function testGetPostedBoolValidFalseString(): void
-    {
-        $controller = $this->createControllerWithPost(['isProficient' => '0']);
-        $this->assertFalse($this->callGetPostedBool($controller, 'isProficient'));
-    }
-
-    public function testGetPostedBoolValidTrueLiteral(): void
-    {
-        $controller = $this->createControllerWithPost(['isProficient' => 'true']);
-        $this->assertTrue($this->callGetPostedBool($controller, 'isProficient'));
-    }
-
-    public function testGetPostedBoolValidFalseLiteral(): void
-    {
-        $controller = $this->createControllerWithPost(['isProficient' => 'false']);
-        $this->assertFalse($this->callGetPostedBool($controller, 'isProficient'));
-    }
-
-    public function testGetPostedBoolMissingReturnsDefaultFalse(): void
-    {
-        $controller = $this->createControllerWithPost([]);
-        $this->assertFalse($this->callGetPostedBool($controller, 'isProficient'));
-    }
-
-    public function testGetPostedBoolMissingReturnsDefaultTrue(): void
-    {
-        $controller = $this->createControllerWithPost([]);
-        $this->assertTrue($this->callGetPostedBool($controller, 'isProficient', true));
-    }
-
-    public function testGetPostedBoolRejectsInvalidReturnsDefault(): void
-    {
-        $controller = $this->createControllerWithPost(['isProficient' => 'maybe']);
-        $this->assertFalse($this->callGetPostedBool($controller, 'isProficient'));
-    }
-
-    public function testGetPostedBoolRejectsArrayReturnsDefault(): void
-    {
-        $controller = $this->createControllerWithPost(['isProficient' => [1]]);
-        $this->assertFalse($this->callGetPostedBool($controller, 'isProficient'));
     }
 }

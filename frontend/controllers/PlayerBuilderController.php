@@ -131,7 +131,10 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Invalid race ID'];
         }
         $gender = $this->request->post('gender', 'M');
-        $n = $this->getPostedInt('n', 3, 1);
+        $n = $this->getPostedInt('n', 3, 1, 10);
+        if ($n === null) {
+            return ['error' => true, 'msg' => 'Invalid name count (must be 1-10)'];
+        }
 
         return [
             'error' => false,
@@ -820,10 +823,11 @@ class PlayerBuilderController extends Controller
      * Gets an integer POST parameter with optional validation.
      * @param string $key The POST parameter name
      * @param int|null $default Default value if parameter is missing
-     * @param int $min Minimum allowed value (null for no minimum)
+     * @param int|null $min Minimum allowed value (null for no minimum)
+     * @param int|null $max Maximum allowed value (null for no maximum)
      * @return int|null The validated integer, or null if invalid
      */
-    private function getPostedInt(string $key, ?int $default = null, ?int $min = null): ?int
+    private function getPostedInt(string $key, ?int $default = null, ?int $min = null, ?int $max = null): ?int
     {
         $value = $this->request->post($key);
         if ($value === null) {
@@ -832,26 +836,17 @@ class PlayerBuilderController extends Controller
         if (!is_scalar($value)) {
             return null;
         }
-        $options = $min !== null ? ['options' => ['min_range' => $min]] : [];
+        $options = [];
+        if ($min !== null) {
+            $options['options']['min_range'] = $min;
+        }
+        if ($max !== null) {
+            $options['options']['max_range'] = $max;
+        }
         if (filter_var($value, FILTER_VALIDATE_INT, $options) === false) {
             return null;
         }
         return (int) $value;
-    }
-
-    /**
-     * Gets a boolean POST parameter. Accepts '0', '1', 0, 1, 'true', 'false'.
-     * @param string $key The POST parameter name
-     * @param bool $default Default value if parameter is missing
-     * @return bool The validated boolean
-     */
-    private function getPostedBool(string $key, bool $default = false): bool
-    {
-        $value = $this->request->post($key);
-        if ($value === null) {
-            return $default;
-        }
-        return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? $default;
     }
 
     /**
