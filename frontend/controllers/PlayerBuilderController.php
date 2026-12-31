@@ -699,7 +699,11 @@ class PlayerBuilderController extends Controller
 
         $skillId = $this->request->post('skillId');
         $skill = FindModelHelper::findSkill(['id' => $skillId]);
-        $isProficient = $this->getPostedBool('isProficient');
+        $isProficientRaw = $this->request->post('isProficient');
+        if ($isProficientRaw === null || !is_scalar($isProficientRaw) || filter_var($isProficientRaw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === null) {
+            return ['error' => true, 'msg' => 'Invalid isProficient value'];
+        }
+        $isProficient = (int) filter_var($isProficientRaw, FILTER_VALIDATE_BOOLEAN);
 
         BuilderComponent::updateSkill($player, $skill, $isProficient);
 
@@ -729,7 +733,7 @@ class PlayerBuilderController extends Controller
         }
         foreach ($player->playerAbilities as $playerAbility) {
             $ability_id = $playerAbility->ability_id;
-            if (!isset($abilities[$ability_id]) || !is_numeric($abilities[$ability_id])) {
+            if (!isset($abilities[$ability_id]) || !is_scalar($abilities[$ability_id]) || filter_var($abilities[$ability_id], FILTER_VALIDATE_INT) === false) {
                 return ['error' => true, 'msg' => "Missing or invalid score for ability {$ability_id}"];
             }
         }
