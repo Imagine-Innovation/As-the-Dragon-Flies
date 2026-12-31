@@ -32,7 +32,7 @@ class ModalDesc extends Widget
             ]);
         }
 
-        $id = $this->id ?? Utilities::uuidv7();
+        $id = $this->id ?? Utilities::uuidV7();
 
         return $this->render('modal-desc', [
                     'UUID' => ($this->type ?? '') . $id,

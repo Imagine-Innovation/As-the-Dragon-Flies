@@ -23,7 +23,7 @@ sources:
 | Column | Type | Nullable | Comment |
 |---|---|---|---|
 | `id` 🔑 | `int(10) unsigned` | no | Primary key |
-| `uuid` | `varchar(64)` | no | UUIDv7, generated for new users |
+| `uuid` | `varchar(64)` | no | uuidV7, generated for new users |
 | `username` | `varchar(255)` | no | Username |
 | `fullname` | `varchar(64)` | yes | Fullname |
 | `language` | `varchar(8)` | no | User language |

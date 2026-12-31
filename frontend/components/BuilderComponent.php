@@ -421,7 +421,15 @@ class BuilderComponent
         self::initPlayerSkillTable($player, $proficiencies);
     }
 
-    public static function updateSkill(Player &$player, Skill &$skill, int $isProficient): void
+    /**
+     *
+     * @param Player $player
+     * @param Skill $skill
+     * @param bool $isProficient
+     * @return void
+     * @throws \Exception
+     */
+    public static function updateSkill(Player &$player, Skill &$skill, bool $isProficient): void
     {
         $playerSkill = PlayerSkill::findOne(['player_id' => $player->id, 'skill_id' => $skill->id]);
 
@@ -433,7 +441,7 @@ class BuilderComponent
 
         $playerAbility = PlayerAbility::findOne(['player_id' => $player->id, 'ability_id' => $skill->ability_id]);
 
-        $playerSkill->is_proficient = $isProficient;
+        $playerSkill->is_proficient = (int) $isProficient;
         $playerSkill->bonus = $playerAbility->bonus ?? 0;
 
         if (!$playerSkill->save()) {
