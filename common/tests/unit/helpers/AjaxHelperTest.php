@@ -24,6 +24,15 @@ class AjaxHelperTest extends \Codeception\Test\Unit
         return $request;
     }
 
+    private function createRequestWithGet(array $getData): Request
+    {
+        $request = $this->createMock(Request::class);
+        $request->method('get')->willReturnCallback(
+            fn($key = null, $default = null) => $key === null ? $getData : ($getData[$key] ?? $default)
+        );
+        return $request;
+    }
+
     public function testGetPostedIntValidNumericString(): void
     {
         $request = $this->createRequestWithPost(['playerId' => '42']);
@@ -88,5 +97,141 @@ class AjaxHelperTest extends \Codeception\Test\Unit
     {
         $request = $this->createRequestWithPost(['playerId' => '3.14']);
         $this->assertNull(AjaxHelper::getPostedInt($request, 'playerId'));
+    }
+
+    public function testGetPostedBoolAcceptsTruthyValues(): void
+    {
+        foreach (['1', 1, true, 'true', 'on', 'yes'] as $value) {
+            $request = $this->createRequestWithPost(['flag' => $value]);
+            $this->assertTrue(AjaxHelper::getPostedBool($request, 'flag'), 'Failed for value: ' . var_export($value, true));
+        }
+    }
+
+    public function testGetPostedBoolAcceptsFalsyValues(): void
+    {
+        foreach (['0', 0, false, 'false', 'off', 'no', ''] as $value) {
+            $request = $this->createRequestWithPost(['flag' => $value]);
+            $this->assertFalse(AjaxHelper::getPostedBool($request, 'flag'), 'Failed for value: ' . var_export($value, true));
+        }
+    }
+
+    public function testGetPostedBoolMissingReturnsDefault(): void
+    {
+        $request = $this->createRequestWithPost([]);
+        $this->assertTrue(AjaxHelper::getPostedBool($request, 'flag', true));
+        $this->assertFalse(AjaxHelper::getPostedBool($request, 'flag', false));
+    }
+
+    public function testGetPostedBoolMissingReturnsNullWithoutDefault(): void
+    {
+        $request = $this->createRequestWithPost([]);
+        $this->assertNull(AjaxHelper::getPostedBool($request, 'flag'));
+    }
+
+    public function testGetPostedBoolRejectsUnrecognizableString(): void
+    {
+        $request = $this->createRequestWithPost(['flag' => 'abc']);
+        $this->assertNull(AjaxHelper::getPostedBool($request, 'flag'));
+    }
+
+    public function testGetPostedBoolRejectsNonBooleanNumber(): void
+    {
+        $request = $this->createRequestWithPost(['flag' => '2']);
+        $this->assertNull(AjaxHelper::getPostedBool($request, 'flag'));
+    }
+
+    public function testGetPostedBoolRejectsArray(): void
+    {
+        $request = $this->createRequestWithPost(['flag' => [1]]);
+        $this->assertNull(AjaxHelper::getPostedBool($request, 'flag'));
+    }
+
+    public function testGetQueryIntValidNumericString(): void
+    {
+        $request = $this->createRequestWithGet(['playerId' => '42']);
+        $this->assertSame(42, AjaxHelper::getQueryInt($request, 'playerId'));
+    }
+
+    public function testGetQueryIntMissingReturnsDefault(): void
+    {
+        $request = $this->createRequestWithGet([]);
+        $this->assertSame(3, AjaxHelper::getQueryInt($request, 'n', 3));
+    }
+
+    public function testGetQueryIntMissingReturnsNullWithoutDefault(): void
+    {
+        $request = $this->createRequestWithGet([]);
+        $this->assertNull(AjaxHelper::getQueryInt($request, 'playerId'));
+    }
+
+    public function testGetQueryIntRejectsNonNumericString(): void
+    {
+        $request = $this->createRequestWithGet(['playerId' => 'abc']);
+        $this->assertNull(AjaxHelper::getQueryInt($request, 'playerId'));
+    }
+
+    public function testGetQueryIntRejectsArray(): void
+    {
+        $request = $this->createRequestWithGet(['playerId' => [1, 2, 3]]);
+        $this->assertNull(AjaxHelper::getQueryInt($request, 'playerId'));
+    }
+
+    public function testGetQueryIntRejectsBelowMinimum(): void
+    {
+        $request = $this->createRequestWithGet(['playerId' => '-1']);
+        $this->assertNull(AjaxHelper::getQueryInt($request, 'playerId', null, 0));
+    }
+
+    public function testGetQueryIntRejectsAboveMaximum(): void
+    {
+        $request = $this->createRequestWithGet(['n' => '11']);
+        $this->assertNull(AjaxHelper::getQueryInt($request, 'n', 3, 1, 10));
+    }
+
+    public function testGetQueryIntAcceptsAtMaximum(): void
+    {
+        $request = $this->createRequestWithGet(['n' => '10']);
+        $this->assertSame(10, AjaxHelper::getQueryInt($request, 'n', 3, 1, 10));
+    }
+
+    public function testGetQueryBoolAcceptsTruthyValues(): void
+    {
+        foreach (['1', 1, true, 'true', 'on', 'yes'] as $value) {
+            $request = $this->createRequestWithGet(['flag' => $value]);
+            $this->assertTrue(AjaxHelper::getQueryBool($request, 'flag'), 'Failed for value: ' . var_export($value, true));
+        }
+    }
+
+    public function testGetQueryBoolAcceptsFalsyValues(): void
+    {
+        foreach (['0', 0, false, 'false', 'off', 'no', ''] as $value) {
+            $request = $this->createRequestWithGet(['flag' => $value]);
+            $this->assertFalse(AjaxHelper::getQueryBool($request, 'flag'), 'Failed for value: ' . var_export($value, true));
+        }
+    }
+
+    public function testGetQueryBoolMissingReturnsDefault(): void
+    {
+        $request = $this->createRequestWithGet([]);
+        $this->assertTrue(AjaxHelper::getQueryBool($request, 'flag', true));
+        $this->assertFalse(AjaxHelper::getQueryBool($request, 'flag', false));
+    }
+
+    public function testGetQueryBoolMissingReturnsNullWithoutDefault(): void
+    {
+        $request = $this->createRequestWithGet([]);
+        $this->assertNull(AjaxHelper::getQueryBool($request, 'flag'));
+    }
+
+    public function testGetQueryBoolRejectsUnrecognizableString(): void
+    {
+        $request = $this->createRequestWithGet(['flag' => 'abc']);
+        $this->assertNull(AjaxHelper::getQueryBool($request, 'flag'));
+    }
+
+    public function testGetQueryBoolRejectsArray(): void
+    {
+        $request = $this->createRequestWithGet(['flag' => [1]]);
+        $this->assertNull(AjaxHelper::getQueryBool($request, 'flag'));
     }
 }

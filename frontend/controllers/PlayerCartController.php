@@ -4,6 +4,7 @@ namespace frontend\controllers;
 
 use common\components\AccessRightsManager;
 use common\components\Shopping;
+use common\helpers\AjaxHelper;
 use common\helpers\FindModelHelper;
 use common\models\Item;
 use common\models\Player;
@@ -124,8 +125,11 @@ class PlayerCartController extends Controller
         $playerId = Yii::$app->session->get('playerId');
         $player = FindModelHelper::findPlayer(['id' => $playerId]);
 
-        $itemId = (int) Yii::$app->request->post('itemId');
-        $quantity = (int) Yii::$app->request->post('quantity', 1);
+        $itemId = AjaxHelper::getPostedInt(Yii::$app->request, 'itemId', null, 0);
+        $quantity = AjaxHelper::getPostedInt(Yii::$app->request, 'quantity', 1, 0);
+        if ($itemId === null || $quantity === null) {
+            return ['error' => true, 'msg' => 'Invalid item ID or quantity'];
+        }
         $item = FindModelHelper::findItem(['id' => $itemId]);
 
         $shopping = new Shopping();
@@ -188,8 +192,11 @@ class PlayerCartController extends Controller
         $playerId = Yii::$app->session->get('playerId');
         $player = FindModelHelper::findPlayer(['id' => $playerId]);
 
-        $itemId = (int) Yii::$app->request->post('itemId');
-        $quantity = (int) Yii::$app->request->post('quantity', 1);
+        $itemId = AjaxHelper::getPostedInt(Yii::$app->request, 'itemId', null, 0);
+        $quantity = AjaxHelper::getPostedInt(Yii::$app->request, 'quantity', 1, 0);
+        if ($itemId === null || $quantity === null) {
+            return ['error' => true, 'msg' => 'Invalid item ID or quantity'];
+        }
 
         $item = FindModelHelper::findItem(['id' => $itemId]);
 
@@ -213,7 +220,10 @@ class PlayerCartController extends Controller
         $playerId = Yii::$app->session->get('playerId');
         $player = FindModelHelper::findPlayer(['id' => $playerId]);
 
-        $itemId = (int) Yii::$app->request->post('itemId');
+        $itemId = AjaxHelper::getPostedInt(Yii::$app->request, 'itemId', null, 0);
+        if ($itemId === null) {
+            return ['error' => true, 'msg' => 'Invalid item ID'];
+        }
         $item = FindModelHelper::findItem(['id' => $itemId]);
 
         // Remove the item from the player's cart and return the result
@@ -283,7 +293,10 @@ class PlayerCartController extends Controller
         $playerId = Yii::$app->session->get('playerId');
         $player = FindModelHelper::findPlayer(['id' => $playerId]);
 
-        $itemId = (int) Yii::$app->request->post('itemId');
+        $itemId = AjaxHelper::getPostedInt(Yii::$app->request, 'itemId', null, 0);
+        if ($itemId === null) {
+            return ['error' => true, 'msg' => 'Invalid item ID'];
+        }
 
         // Find the PlayerCart model corresponding to the player ID and item ID
         $model = PlayerCart::findOne(['player_id' => $player->id, 'item_id' => $itemId]);

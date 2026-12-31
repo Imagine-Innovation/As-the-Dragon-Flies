@@ -1,5 +1,8 @@
 # Project Memory Update Log
 
+## 2026-12-31
+* **Update**: Extend AjaxHelper with boolean POST and GET (query string) parameter validation (getPostedBool, getQueryInt, getQueryBool) and apply it to frontend AJAX controllers (Game, Quest, PlayerItem, PlayerCart, Wizard, PlayerBuilder) instead of raw `post()`/`get()` calls and `(int)` casts, with unit and functional tests in [common](/architecture/common.md) (vibe/ajax-helper-8ec8eb).
+
 ## 2026-12-26
 * **Update**: Fix player creation duplicate-ID error and harden PlayerBuilderController AJAX endpoints: add AUTO_INCREMENT to player.id in db.sql, add input validation helpers (AjaxHelper::getPostedInt), enforce player ownership checks, prevent user_id mass assignment, wrap player save in transaction, and cap name count parameter (vibe/fix-player-auto-increment).
 

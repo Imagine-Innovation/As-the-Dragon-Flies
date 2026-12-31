@@ -291,7 +291,10 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Invalid language ID'];
         }
         $this->findModel($playerId);
-        $selected = $this->request->post('selected');
+        $selected = AjaxHelper::getPostedBool($this->request, 'selected', false);
+        if ($selected === null) {
+            return ['error' => true, 'msg' => 'Invalid selected value'];
+        }
         if ($selected) {
             $this->addLanguage($playerId, $languageId);
         } else {
@@ -701,13 +704,15 @@ class PlayerBuilderController extends Controller
         }
         $player = $this->findModel($playerId);
 
-        $skillId = $this->request->post('skillId');
+        $skillId = AjaxHelper::getPostedInt($this->request, 'skillId', null, 0);
+        if ($skillId === null) {
+            return ['error' => true, 'msg' => 'Invalid skill ID'];
+        }
         $skill = FindModelHelper::findSkill(['id' => $skillId]);
-        $isProficientRaw = $this->request->post('isProficient');
-        if ($isProficientRaw === null || !is_scalar($isProficientRaw) || filter_var($isProficientRaw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === null) {
+        $isProficient = AjaxHelper::getPostedBool($this->request, 'isProficient');
+        if ($isProficient === null) {
             return ['error' => true, 'msg' => 'Invalid isProficient value'];
         }
-        $isProficient = filter_var($isProficientRaw, FILTER_VALIDATE_BOOLEAN);
 
         BuilderComponent::updateSkill($player, $skill, $isProficient);
 

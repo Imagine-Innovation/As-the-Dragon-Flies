@@ -4,7 +4,7 @@ title: "Common (shared core)"
 description: "Shared core of the platform: gameplay managers, real-time events, context, i18n, 118 Active Record models, helpers, widgets and shared web assets."
 tags: [architecture, common]
 status: stable
-generated: { by: microsoft-copilot/cowork, at: 2026-12-10T08:30:00+01:00 }
+generated: { by: vibe-code/1.0, at: 2026-12-31T18:10:00+01:00 }
 # verified: { by: François Gros, at: 2026-12-10T16:30:00+01:00 }
 # stale_after: YYYY-MM-DDT00:00:00Z
 sources:
@@ -48,7 +48,7 @@ common/
 │   └── test.php                      # Test configuration overrides
 ├── helpers/                          # Shared utility & static helper classes
 │   ├── ActionButtonsConfig.php       # Action button styling & configuration
-│   ├── AjaxHelper.php                # AJAX POST parameter validation (int/bool parsing)
+│   ├── AjaxHelper.php                # AJAX request parameter validation (int/bool parsing for POST and GET)
 │   ├── DateTimeHelper.php            # Date/time formatting & timezone utilities
 │   ├── DebugHelper.php               # Debug logging & execution profiling helpers
 │   ├── DiceRoller.php                # Dice rolling mechanics (e.g. 1d20+2, 2d6)

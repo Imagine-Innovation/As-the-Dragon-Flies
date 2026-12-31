@@ -9,6 +9,7 @@ use common\components\gameplay\QuestManager;
 use common\components\gameplay\OutcomeManager;
 use common\components\gameplay\TavernManager;
 use common\components\AccessRightsManager;
+use common\helpers\AjaxHelper;
 use common\helpers\FindModelHelper;
 use common\helpers\LanguageHelper;
 use common\helpers\MergeHelper;
@@ -105,7 +106,7 @@ class GameController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax GET request'];
         }
 
-        $id = $questProgressId ?? (int) Yii::$app->request->get('questProgressId');
+        $id = $questProgressId ?? AjaxHelper::getQueryInt(Yii::$app->request, 'questProgressId', null, 0);
         if (!$id) {
             return ['error' => true, 'msg' => 'Missing quest progress ID'];
         }
@@ -349,12 +350,12 @@ class GameController extends Controller
             return trim($dialogLog);
         }
 
-        $rawActionId = $this->request->get('actionId');
-        if ($rawActionId === null) {
+        $actionId = AjaxHelper::getQueryInt($this->request, 'actionId');
+        if ($actionId === null) {
             return null;
         }
 
-        $action = FindModelHelper::findAction(['id' => (int) $rawActionId]);
+        $action = FindModelHelper::findAction(['id' => $actionId]);
         if ($action->description === null || trim($action->description) === '') {
             return null;
         }
@@ -372,8 +373,8 @@ class GameController extends Controller
     protected function getActionResultLog(Request $getRequest): array
     {
         $param = [
-            'quest_progress_id' => $getRequest->get('questProgressId'),
-            'action_id' => $getRequest->get('actionId'),
+            'quest_progress_id' => AjaxHelper::getQueryInt($getRequest, 'questProgressId'),
+            'action_id' => AjaxHelper::getQueryInt($getRequest, 'actionId'),
         ];
         $dialogLog = $getRequest->get('dialogLog');
         Yii::debug("*** debug *** - getActionResultLog - param=" . print_r($param, true));
@@ -473,14 +474,16 @@ class GameController extends Controller
         }
 
         $request = Yii::$app->request;
-        $questProgressId = $request->post('questProgressId');
+        $questProgressId = AjaxHelper::getPostedInt($request, 'questProgressId', null, 0);
+        if ($questProgressId === null) {
+            return ['error' => true, 'msg' => 'Invalid quest progress ID'];
+        }
         $questProgress = FindModelHelper::findQuestProgress(['id' => $questProgressId]);
 
         // Set the context of the QuestManager to the current QuestProgress
         $questManager = new QuestManager(['questProgress' => $questProgress]);
-        $rawNextMissionId = $request->post('nextMissionId');
-        $nextMissionId = ($rawNextMissionId !== null && $rawNextMissionId !== '') ? (int) $rawNextMissionId : null;
-        $currentMissionId = (int) $request->post('missionId');
+        $nextMissionId = AjaxHelper::getPostedInt($request, 'nextMissionId');
+        $currentMissionId = AjaxHelper::getPostedInt($request, 'missionId', 0);
 
         $remainingActions = $questProgress->remainingActions;
         if ($remainingActions) {

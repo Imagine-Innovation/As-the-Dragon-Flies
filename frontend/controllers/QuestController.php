@@ -25,6 +25,7 @@ use common\components\gameplay\EventWaiter;
 use common\components\gameplay\QuestManager;
 use common\components\gameplay\TavernManager;
 use common\components\AccessRightsManager;
+use common\helpers\AjaxHelper;
 use common\helpers\FindModelHelper;
 use common\helpers\SaveHelper;
 use common\helpers\UserErrorMessage;
@@ -293,9 +294,15 @@ class QuestController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $questId = Yii::$app->request->post('questId');
-        $quest = $this->findModel($questId === null ? null : (int) $questId);
-        $playerId = Yii::$app->request->post('playerId');
+        $questId = AjaxHelper::getPostedInt(Yii::$app->request, 'questId', null, 0);
+        if ($questId === null && Yii::$app->request->post('questId') !== null) {
+            return ['error' => true, 'msg' => 'Invalid quest ID'];
+        }
+        $quest = $this->findModel($questId);
+        $playerId = AjaxHelper::getPostedInt(Yii::$app->request, 'playerId', null, 0);
+        if ($playerId === null) {
+            return ['error' => true, 'msg' => 'Invalid player ID'];
+        }
         $player = FindModelHelper::findPlayer(['id' => $playerId]);
 
         $message = Yii::$app->request->post('message');
@@ -357,9 +364,12 @@ class QuestController extends Controller
 
         // Extract request parameters
         $request = Yii::$app->request;
-        $playerId = $request->get('playerId');
-        $questId = $request->get('questId');
-        $roundedTime = $request->get('roundedTime');
+        $playerId = AjaxHelper::getQueryInt($request, 'playerId', null, 0);
+        $questId = AjaxHelper::getQueryInt($request, 'questId', null, 0);
+        $roundedTime = AjaxHelper::getQueryInt($request, 'roundedTime');
+        if ($playerId === null || $questId === null) {
+            return ['error' => true, 'msg' => 'Invalid player or quest ID'];
+        }
 
         // Fetch and render messages
         $chatManager = new ChatManager(['questId' => $questId, 'playerId' => $playerId]);
@@ -398,7 +408,7 @@ class QuestController extends Controller
         // routes are allowed by default). The session quest id is set when
         // the player joins the quest, and they cannot switch it silently.
         $questId = (int) Yii::$app->session->get('questId');
-        $after = $this->request->post('after');
+        $after = AjaxHelper::getPostedInt($this->request, 'after');
 
         if ($questId <= 0) {
             return ['error' => true, 'msg' => 'Missing quest ID'];

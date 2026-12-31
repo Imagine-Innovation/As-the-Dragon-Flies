@@ -4,6 +4,7 @@ namespace frontend\controllers;
 
 use common\components\AccessRightsManager;
 use common\components\gameplay\PlayerManager;
+use common\helpers\AjaxHelper;
 use common\helpers\FindModelHelper;
 use common\helpers\SaveHelper;
 use common\models\Item;
@@ -582,8 +583,11 @@ class PlayerItemController extends Controller
         }
 
         $request = Yii::$app->request;
-        $playerId = $request->post('playerId');
-        $itemId = $request->post('itemId');
+        $playerId = AjaxHelper::getPostedInt($request, 'playerId', null, 0);
+        $itemId = AjaxHelper::getPostedInt($request, 'itemId', null, 0);
+        if ($playerId === null || $itemId === null) {
+            return ['error' => true, 'msg' => 'Invalid player or item ID'];
+        }
 
         $playerItem = FindModelHelper::findPlayerItem(['player_id' => $playerId, 'item_id' => $itemId]);
 
@@ -702,7 +706,10 @@ class PlayerItemController extends Controller
         }
 
         $request = Yii::$app->request;
-        $playerId = $request->post('playerId');
+        $playerId = AjaxHelper::getPostedInt($request, 'playerId', null, 0);
+        if ($playerId === null) {
+            return ['error' => true, 'msg' => 'Invalid player ID'];
+        }
         $bodyZone = $request->post('bodyZone') ?? '';
 
         $player = FindModelHelper::findPlayer(['id' => $playerId]);
@@ -723,9 +730,11 @@ class PlayerItemController extends Controller
 
         $playerId = Yii::$app->session->get('playerId');
         $player = FindModelHelper::findPlayer(['id' => $playerId]);
-        $itemId = $request->post('item_id');
-        $postStatus = $request->post('status', 0);
-        $status = is_numeric($postStatus) ? (int) $postStatus : 0;
+        $itemId = AjaxHelper::getPostedInt($request, 'item_id', null, 0);
+        $status = AjaxHelper::getPostedInt($request, 'status', 0) ?? 0;
+        if ($itemId === null) {
+            return ['error' => true, 'msg' => 'Invalid item ID'];
+        }
         $playerItem = FindModelHelper::findPlayerItem(['player_id' => $playerId, 'item_id' => $itemId]);
         return ['error' => false, 'msg' => '', 'player' => $player, 'playerItem' => $playerItem, 'status' => $status];
     }

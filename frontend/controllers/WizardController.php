@@ -3,6 +3,7 @@
 namespace frontend\controllers;
 
 use common\components\AccessRightsManager;
+use common\helpers\AjaxHelper;
 use common\models\Alignment;
 use common\models\CharacterClass;
 use common\models\Race;
@@ -99,7 +100,10 @@ class WizardController extends Controller
         }
 
         $request = Yii::$app->request;
-        $id = $request->post('id', 1);
+        $id = AjaxHelper::getPostedInt($request, 'id', 1);
+        if ($id === null) {
+            return ['error' => true, 'msg' => 'Invalid ID'];
+        }
         $topic = $request->post('topic', 'Unknown');
         $propertyMap = [
             'class' => 'class_id',
@@ -134,7 +138,10 @@ class WizardController extends Controller
         }
 
         $request = Yii::$app->request;
-        $id = $request->post('id');
+        $id = AjaxHelper::getPostedInt($request, 'id');
+        if ($id === null) {
+            return ['error' => true, 'msg' => 'Invalid ID'];
+        }
         $model = $this->findAlignment($id);
 
         $content = $this->renderPartial('ajax/alignment', [
@@ -157,7 +164,10 @@ class WizardController extends Controller
         }
 
         $request = Yii::$app->request;
-        $id = (int) $request->post('id');
+        $id = AjaxHelper::getPostedInt($request, 'id');
+        if ($id === null) {
+            return ['error' => true, 'msg' => 'Invalid ID'];
+        }
 
         $model = $this->findCharacterClass($id);
 
@@ -181,7 +191,10 @@ class WizardController extends Controller
         }
 
         $request = Yii::$app->request;
-        $id = $request->post('id');
+        $id = AjaxHelper::getPostedInt($request, 'id');
+        if ($id === null) {
+            return ['error' => true, 'msg' => 'Invalid ID'];
+        }
         $model = $this->findRace($id);
 
         $content = $this->renderPartial('ajax/race', [
