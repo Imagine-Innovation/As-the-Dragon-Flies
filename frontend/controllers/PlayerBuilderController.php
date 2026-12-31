@@ -1,5 +1,4 @@
 <?php
-
 declare(strict_types=1);
 
 namespace frontend\controllers;
@@ -35,6 +34,7 @@ use yii\web\Response;
  */
 class PlayerBuilderController extends Controller
 {
+
     private const int MYSQL_ERROR_DUPLICATE_ENTRY = 1062;
 
     /**
@@ -580,8 +580,8 @@ class PlayerBuilderController extends Controller
         try {
             // Serialize with concurrent equip/disarm requests on the same player
             Yii::$app->db->createCommand('SELECT id FROM player WHERE id = :id FOR UPDATE')
-                ->bindValue(':id', $playerId)
-                ->execute();
+                    ->bindValue(':id', $playerId)
+                    ->execute();
 
             // first of all, discharge the player and delete existing items.
             // As a side effect, we must assume that the player has no other items
@@ -592,7 +592,7 @@ class PlayerBuilderController extends Controller
                 'right_hand_item_id' => null,
                 'left_hand_item_id' => null,
                 'back_item_id' => null,
-            ], ['id' => $playerId]);
+                    ], ['id' => $playerId]);
 
             PlayerItem::deleteAll(['player_id' => $playerId]);
 
@@ -700,7 +700,7 @@ class PlayerBuilderController extends Controller
 
         $skillId = $this->request->post('skillId');
         $skill = FindModelHelper::findSkill(['id' => $skillId]);
-        $isProficient = (int) $this->getPostedBool('isProficient');
+        $isProficient = $this->getPostedBool('isProficient');
 
         BuilderComponent::updateSkill($player, $skill, $isProficient);
 
