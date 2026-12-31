@@ -700,7 +700,7 @@ class PlayerBuilderController extends Controller
 
         $skillId = $this->request->post('skillId');
         $skill = FindModelHelper::findSkill(['id' => $skillId]);
-        $isProficient = $this->getPostedInt('isProficient', 0, 0);
+        $isProficient = (int) $this->getPostedBool('isProficient');
 
         BuilderComponent::updateSkill($player, $skill, $isProficient);
 
@@ -825,6 +825,21 @@ class PlayerBuilderController extends Controller
             return null;
         }
         return (int) $value;
+    }
+
+    /**
+     * Gets a boolean POST parameter. Accepts '0', '1', 0, 1, 'true', 'false'.
+     * @param string $key The POST parameter name
+     * @param bool $default Default value if parameter is missing
+     * @return bool The validated boolean
+     */
+    private function getPostedBool(string $key, bool $default = false): bool
+    {
+        $value = $this->request->post($key);
+        if ($value === null) {
+            return $default;
+        }
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? $default;
     }
 
     /**
