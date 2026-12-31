@@ -700,7 +700,7 @@ class PlayerBuilderController extends Controller
 
         $skillId = $this->request->post('skillId');
         $skill = FindModelHelper::findSkill(['id' => $skillId]);
-        $isProficient = $this->request->post('isProficient');
+        $isProficient = $this->getPostedInt('isProficient', 0, 0);
 
         BuilderComponent::updateSkill($player, $skill, $isProficient);
 
@@ -724,10 +724,10 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Invalid player ID'];
         }
         $player = $this->findModel($playerId);
-        $abilities = $this->request->post('abilities');
+        $abilities = $this->request->post('abilities', []);
         foreach ($player->playerAbilities as $playerAbility) {
             $ability_id = $playerAbility->ability_id;
-            $score = $abilities[$ability_id];
+            $score = isset($abilities[$ability_id]) ? (int) $abilities[$ability_id] : 0;
             $playerAbility->score = $score;
             $playerAbility->modifier = PlayerManager::calcAbilityModifier($score);
             SaveHelper::save($playerAbility);
