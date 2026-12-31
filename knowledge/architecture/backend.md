@@ -4,7 +4,7 @@ title: "Backend (admin and authoring)"
 description: "Administration and campaign-authoring application: story, chapter, mission and RPG entity CRUD, KPI dashboard and database monitoring."
 tags: [architecture, backend]
 status: stable
-generated: { by: vibe/1.0, at: 2026-12-22T08:41:55+00:00 }
+generated: { by: vibe/1.0, at: 2026-01-01T00:00:00+00:00 }
 # verified: { by: François Gros, at: 2026-12-10T16:30:00+01:00 }
 # stale_after: YYYY-MM-DDT00:00:00Z
 sources:
@@ -87,6 +87,9 @@ backend/
 
 ## User and player administration routes
 `UserController` uses the `uuid` route parameter for `view`, `delete`, `validate`, and `restore`, and resolves users through `user.uuid`. `PlayerController` uses the `uuid` route parameter for `view`, `update`, `delete`, `validate`, and `restore`, and resolves players through `player.uuid`. A `resolveIdentifier()` helper falls back to the legacy `id` query parameter when `uuid` is absent, looking up the player to obtain its UUID. Authentication identity and internal role AJAX lookups continue to use numeric IDs.
+
+## AJAX parameter validation
+Backend AJAX controllers use `common\helpers\AjaxHelper` (`getPostedInt`, `getPostedBool`, `getQueryInt`) to validate integer and boolean POST/GET parameters instead of raw `post()`/`get()` calls with `(int)` casts. Invalid parameters return a JSON error response.
 
 # Core Campaign & Content Management Controllers
 

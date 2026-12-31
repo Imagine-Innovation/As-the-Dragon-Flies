@@ -4,6 +4,7 @@ namespace backend\controllers;
 
 use common\components\AppStatus;
 use common\components\AccessRightsManager;
+use common\helpers\AjaxHelper;
 use common\helpers\SaveHelper;
 use common\helpers\Status;
 use common\models\User;
@@ -145,27 +146,33 @@ class UserController extends Controller
         }
 
         $request = Yii::$app->request;
-        $id = $request->post('id');
+        $id = AjaxHelper::getPostedInt($request, 'id');
+        if ($id === null) {
+            return ['error' => true, 'msg' => 'Invalid user ID'];
+        }
         $model = User::findOne(['id' => $id]);
         if (!$model) {
             return ['error' => true, 'msg' => "User id $id not found!"];
         }
 
         $role = $request->post('role');
-        $status = $request->post('status');
+        $status = AjaxHelper::getPostedBool($request, 'status');
+        if ($status === null) {
+            return ['error' => true, 'msg' => 'Invalid status value'];
+        }
         $property = "is_{$role}";
-        $model->$property = $status;
+        $model->$property = $status ? 1 : 0;
 
         $successfullySaved = SaveHelper::save($model, false);
         if ($successfullySaved) {
             return [
                 'error' => false,
-                'msg' => "Role $role has been " . ($status === 1 ? 'granted' : 'revoked') . " to user $model->username",
+                'msg' => "Role $role has been " . ($status ? 'granted' : 'revoked') . " to user $model->username",
             ];
         }
         return [
             'error' => true,
-            'msg' => 'Unable to ' . ($status === 1 ? 'grant' : 'revoke') . " role $role to user $model->username",
+            'msg' => 'Unable to ' . ($status ? 'grant' : 'revoke') . " role $role to user $model->username",
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace backend\controllers;
 
 use common\components\AccessRightsManager;
+use common\helpers\AjaxHelper;
 use common\models\Item;
 use common\models\ItemType;
 use common\components\AjaxRequest;
@@ -74,7 +75,10 @@ class ItemController extends Controller
         }
 
         $request = Yii::$app->request;
-        $itemTypeId = $request->post('currentTab', 1);
+        $itemTypeId = AjaxHelper::getPostedInt($request, 'currentTab', 1, 0);
+        if ($itemTypeId === null) {
+            return ['error' => true, 'msg' => 'Invalid item type ID'];
+        }
         Yii::debug("*** debug *** actionAjax - itemTypeId={$itemTypeId}");
         $param = [
             'modelName' => 'Item',
