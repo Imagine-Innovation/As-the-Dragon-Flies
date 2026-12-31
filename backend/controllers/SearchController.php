@@ -274,8 +274,9 @@ class SearchController extends Controller
         $request = Yii::$app->request;
         $valueType = $request->get('valueType');
         $search = $request->get('search');
+        $rawParentId = $request->get('parentId');
         $parentId = AjaxHelper::getQueryInt($request, 'parentId');
-        if ($parentId === null && $request->get('parentId') !== null) {
+        if ($parentId === null && $rawParentId !== null && $rawParentId !== '') {
             return ['error' => true, 'msg' => 'Invalid parent ID'];
         }
         $folder = $request->get('folder');
