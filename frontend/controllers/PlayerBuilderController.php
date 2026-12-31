@@ -707,7 +707,7 @@ class PlayerBuilderController extends Controller
         if ($isProficientRaw === null || !is_scalar($isProficientRaw) || filter_var($isProficientRaw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === null) {
             return ['error' => true, 'msg' => 'Invalid isProficient value'];
         }
-        $isProficient = (int) filter_var($isProficientRaw, FILTER_VALIDATE_BOOLEAN);
+        $isProficient = filter_var($isProficientRaw, FILTER_VALIDATE_BOOLEAN);
 
         BuilderComponent::updateSkill($player, $skill, $isProficient);
 
