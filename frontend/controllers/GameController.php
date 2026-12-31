@@ -9,6 +9,7 @@ use common\components\gameplay\QuestManager;
 use common\components\gameplay\OutcomeManager;
 use common\components\gameplay\TavernManager;
 use common\components\AccessRightsManager;
+use common\helpers\AjaxHelper;
 use common\helpers\FindModelHelper;
 use common\helpers\LanguageHelper;
 use common\helpers\MergeHelper;
@@ -94,10 +95,9 @@ class GameController extends Controller
     /**
      * Ajax GET request to retrieve the localized turn description message
      *
-     * @param int|null $questProgressId
      * @return array{error: bool, msg: string, turnMessage?: string}
      */
-    public function actionAjaxTurn(?int $questProgressId = null): array
+    public function actionAjaxTurn(): array
     {
         Yii::$app->response->format = Response::FORMAT_JSON;
 
@@ -105,7 +105,7 @@ class GameController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax GET request'];
         }
 
-        $id = $questProgressId ?? (int) Yii::$app->request->get('questProgressId');
+        $id = AjaxHelper::getQueryInt(Yii::$app->request, 'questProgressId', null, 0);
         if (!$id) {
             return ['error' => true, 'msg' => 'Missing quest progress ID'];
         }
@@ -349,12 +349,12 @@ class GameController extends Controller
             return trim($dialogLog);
         }
 
-        $rawActionId = $this->request->get('actionId');
-        if ($rawActionId === null) {
+        $actionId = AjaxHelper::getQueryInt($this->request, 'actionId');
+        if ($actionId === null) {
             return null;
         }
 
-        $action = FindModelHelper::findAction(['id' => (int) $rawActionId]);
+        $action = FindModelHelper::findAction(['id' => $actionId]);
         if ($action->description === null || trim($action->description) === '') {
             return null;
         }
@@ -371,9 +371,14 @@ class GameController extends Controller
      */
     protected function getActionResultLog(Request $getRequest): array
     {
+        $questProgressId = AjaxHelper::getQueryInt($getRequest, 'questProgressId');
+        $actionId = AjaxHelper::getQueryInt($getRequest, 'actionId');
+        if ($questProgressId === null || $actionId === null) {
+            return ['error' => true, 'msg' => 'Invalid quest progress or action ID'];
+        }
         $param = [
-            'quest_progress_id' => $getRequest->get('questProgressId'),
-            'action_id' => $getRequest->get('actionId'),
+            'quest_progress_id' => $questProgressId,
+            'action_id' => $actionId,
         ];
         $dialogLog = $getRequest->get('dialogLog');
         Yii::debug("*** debug *** - getActionResultLog - param=" . print_r($param, true));
@@ -448,6 +453,9 @@ class GameController extends Controller
         }
 
         $actionLog = $this->getActionResultLog(Yii::$app->request);
+        if ($actionLog['error'] ?? false) {
+            return ['error' => true, 'msg' => 'Invalid quest progress or action ID'];
+        }
         Yii::debug($actionLog);
         $content = $this->renderPartial('ajax/outcomes', $actionLog);
         return [
@@ -473,14 +481,20 @@ class GameController extends Controller
         }
 
         $request = Yii::$app->request;
-        $questProgressId = $request->post('questProgressId');
+        $questProgressId = AjaxHelper::getPostedInt($request, 'questProgressId', null, 0);
+        if ($questProgressId === null) {
+            return ['error' => true, 'msg' => 'Invalid quest progress ID'];
+        }
         $questProgress = FindModelHelper::findQuestProgress(['id' => $questProgressId]);
 
         // Set the context of the QuestManager to the current QuestProgress
         $questManager = new QuestManager(['questProgress' => $questProgress]);
-        $rawNextMissionId = $request->post('nextMissionId');
-        $nextMissionId = ($rawNextMissionId !== null && $rawNextMissionId !== '') ? (int) $rawNextMissionId : null;
-        $currentMissionId = (int) $request->post('missionId');
+        $missionIds = self::validateMissionIds($request);
+        if ($missionIds['error']) {
+            return ['error' => true, 'msg' => $missionIds['msg']];
+        }
+        $nextMissionId = $missionIds['nextMissionId'];
+        $currentMissionId = $missionIds['currentMissionId'];
 
         $remainingActions = $questProgress->remainingActions;
         if ($remainingActions) {
@@ -494,6 +508,37 @@ class GameController extends Controller
         }
         // Move to the next mission
         return $questManager->moveToNextMission($nextMissionId);
+    }
+
+    /**
+     * Validates the optional mission ID parameters of the next-turn request:
+     * a supplied but malformed ID is rejected, while an omitted or empty ID
+     * keeps its previous behavior (null next mission, 0 current mission).
+     *
+     * @return array{error: bool, msg: string, nextMissionId: int|null, currentMissionId: int}
+     */
+    private static function validateMissionIds(Request $request): array
+    {
+        $nextMissionId = AjaxHelper::getPostedInt($request, 'nextMissionId');
+        if ($nextMissionId === null && self::isSuppliedNonEmpty($request, 'nextMissionId')) {
+            return ['error' => true, 'msg' => 'Invalid next mission ID', 'nextMissionId' => null, 'currentMissionId' => 0];
+        }
+        $currentMissionId = AjaxHelper::getPostedInt($request, 'missionId', 0);
+        if ($currentMissionId === null && self::isSuppliedNonEmpty($request, 'missionId')) {
+            return ['error' => true, 'msg' => 'Invalid mission ID', 'nextMissionId' => $nextMissionId, 'currentMissionId' => 0];
+        }
+        return ['error' => false, 'msg' => '', 'nextMissionId' => $nextMissionId, 'currentMissionId' => $currentMissionId ?? 0];
+    }
+
+    /**
+     * Checks whether a POST parameter was supplied with a non-empty value:
+     * jQuery serializes null form values as empty strings, which optional
+     * parameters must keep treating as omitted.
+     */
+    private static function isSuppliedNonEmpty(Request $request, string $key): bool
+    {
+        $value = $request->post($key);
+        return $value !== null && $value !== '';
     }
 
     /**
