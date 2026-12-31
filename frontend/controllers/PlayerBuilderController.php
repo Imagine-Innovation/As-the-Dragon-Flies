@@ -767,7 +767,7 @@ class PlayerBuilderController extends Controller
             if ($playerBuilder->load($post)) {
                 $playerBuilder->user_id = Yii::$app->user->identity->id;
                 if ($playerBuilder->save()) {
-                    return $this->response->redirect(['update', 'uuid' => $playerBuilder->uuid]);
+                    return $this->response->redirect(['player-builder/update', 'uuid' => $playerBuilder->uuid]);
                 }
             }
         } else {
@@ -799,7 +799,7 @@ class PlayerBuilderController extends Controller
 
         $post = (array) $this->request->post();
         if ($this->request->isPost && $model->load($post) && $model->save()) {
-            return $this->response->redirect(['update', 'uuid' => $model->getAttribute('uuid')]);
+            return $this->response->redirect(['player-builder/update', 'uuid' => $model->getAttribute('uuid')]);
         }
 
         return $this->render('update', [
