@@ -435,9 +435,8 @@ class PlayerBuilderController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax POST request'];
         }
 
-        $request = Yii::$app->request;
-        $choice = $request->post('choice');
-        $endowmentId = $request->post('endowmentId');
+        $choice = $this->getPostedInt('choice', null, 0);
+        $endowmentId = $this->request->post('endowmentId');
         $equipments = ClassEquipment::findAll(['endowment_id' => $endowmentId]);
 
         $content = BuilderComponent::setEquipmentResponse($equipments, $choice);
