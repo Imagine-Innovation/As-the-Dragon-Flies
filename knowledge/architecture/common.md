@@ -48,6 +48,7 @@ common/
 │   └── test.php                      # Test configuration overrides
 ├── helpers/                          # Shared utility & static helper classes
 │   ├── ActionButtonsConfig.php       # Action button styling & configuration
+│   ├── AjaxHelper.php                # AJAX POST parameter validation (int/bool parsing)
 │   ├── DateTimeHelper.php            # Date/time formatting & timezone utilities
 │   ├── DebugHelper.php               # Debug logging & execution profiling helpers
 │   ├── DiceRoller.php                # Dice rolling mechanics (e.g. 1d20+2, 2d6)

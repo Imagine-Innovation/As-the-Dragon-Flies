@@ -1,5 +1,8 @@
 # Project Memory Update Log
 
+## 2026-12-26
+* **Update**: Fix player creation duplicate-ID error and harden PlayerBuilderController AJAX endpoints: add AUTO_INCREMENT to player.id in db.sql, add input validation helpers (AjaxHelper::getPostedInt), enforce player ownership checks, prevent user_id mass assignment, wrap player save in transaction, and cap name count parameter (vibe/fix-player-auto-increment).
+
 ## 2026-12-22
 * **Update**: Add uuidV7 generation for players with migration, UUID-based player routes with numeric ID fallback, and knowledge updates in [player](/domain/tables/player.md), [backend](/architecture/backend.md), [frontend](/architecture/frontend.md), [console](/architecture/console.md), and [common widgets](/architecture/common-widgets.md) (vibe/player-uuid-99d4e8).
 * **Update**: Preserve pre-existing user UUID schema objects during migration rollback in [console](/architecture/console.md) (vibe/user-uuid-f93dd2).
