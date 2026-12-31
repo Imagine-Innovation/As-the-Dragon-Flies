@@ -725,9 +725,18 @@ class PlayerBuilderController extends Controller
         }
         $player = $this->findModel($playerId);
         $abilities = $this->request->post('abilities', []);
+        if (!is_array($abilities)) {
+            return ['error' => true, 'msg' => 'Invalid abilities payload'];
+        }
         foreach ($player->playerAbilities as $playerAbility) {
             $ability_id = $playerAbility->ability_id;
-            $score = isset($abilities[$ability_id]) ? (int) $abilities[$ability_id] : 0;
+            if (!isset($abilities[$ability_id]) || !is_numeric($abilities[$ability_id])) {
+                return ['error' => true, 'msg' => "Missing or invalid score for ability {$ability_id}"];
+            }
+        }
+        foreach ($player->playerAbilities as $playerAbility) {
+            $ability_id = $playerAbility->ability_id;
+            $score = (int) $abilities[$ability_id];
             $playerAbility->score = $score;
             $playerAbility->modifier = PlayerManager::calcAbilityModifier($score);
             SaveHelper::save($playerAbility);
