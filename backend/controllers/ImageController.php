@@ -3,6 +3,7 @@
 namespace backend\controllers;
 
 use common\components\AccessRightsManager;
+use common\helpers\AjaxHelper;
 use common\models\ClassImage;
 use common\models\Image;
 use common\components\AjaxRequest;
@@ -91,7 +92,10 @@ class ImageController extends Controller
         }
 
         $request = Yii::$app->request;
-        $raceGroupId = $request->post('currentId', 1);
+        $raceGroupId = AjaxHelper::getPostedInt($request, 'currentId', 1, 0);
+        if ($raceGroupId === null) {
+            return ['error' => true, 'msg' => 'Invalid race group ID'];
+        }
         $gender = $request->post('filter', 'M');
 
         $param = [
@@ -124,10 +128,14 @@ class ImageController extends Controller
         }
 
         $request = Yii::$app->request;
-        $imageId = $request->post('imageId');
-        $classId = $request->post('classId');
+        $imageId = AjaxHelper::getPostedInt($request, 'imageId');
+        $classId = AjaxHelper::getPostedInt($request, 'classId');
         $className = $request->post('className');
-        $status = $request->post('status');
+        $status = AjaxHelper::getPostedBool($request, 'status');
+
+        if ($imageId === null || $classId === null || $status === null) {
+            return ['error' => true, 'msg' => 'Invalid image ID, class ID, or status'];
+        }
 
         $model = ClassImage::findOne(['image_id' => $imageId, 'class_id' => $classId]);
 
@@ -144,12 +152,12 @@ class ImageController extends Controller
         if ($succeeded) {
             return [
                 'error' => false,
-                'msg' => "Class $className has been " . ($status === 1 ? 'added' : 'removed') . ' to the image.',
+                'msg' => "Class $className has been " . ($status ? 'added' : 'removed') . ' to the image.',
             ];
         }
         return [
             'error' => true,
-            'msg' => 'Unable to ' . ($status === 1 ? 'add' : 'remove') . " class $className to the image!",
+            'msg' => 'Unable to ' . ($status ? 'add' : 'remove') . " class $className to the image!",
         ];
     }
 
@@ -237,7 +245,10 @@ class ImageController extends Controller
         }
 
         $request = Yii::$app->request;
-        $id = $request->post('id');
+        $id = AjaxHelper::getPostedInt($request, 'id');
+        if ($id === null) {
+            return ['error' => true, 'msg' => 'Invalid image ID'];
+        }
 
         $model = $this->findModel($id);
 

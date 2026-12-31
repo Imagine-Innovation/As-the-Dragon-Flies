@@ -3,6 +3,7 @@
 namespace backend\controllers;
 
 use common\components\AccessRightsManager;
+use common\helpers\AjaxHelper;
 use common\helpers\SaveHelper;
 use common\models\AccessRight;
 use common\components\AjaxRequest;
@@ -141,14 +142,21 @@ class AccessRightController extends Controller
         }
 
         $request = Yii::$app->request;
-        $id = (int) $request->post('id');
+        $id = AjaxHelper::getPostedInt($request, 'id');
+        if ($id === null) {
+            return ['error' => true, 'msg' => 'Invalid access right ID'];
+        }
         $model = AccessRight::findOne(['id' => $id]);
         if (!$model) {
             return ['error' => true, 'msg' => "Access right id {$id} not found!"];
         }
 
         $access = $request->post('access');
-        $status = $request->post('status') ? 1 : 0; // Ensure status is boolean (0 or 1)
+        $status = AjaxHelper::getPostedBool($request, 'status');
+        if ($status === null) {
+            return ['error' => true, 'msg' => 'Invalid status value'];
+        }
+        $status = $status ? 1 : 0;
 
         if (AccessRightsManager::isValidAttribute($access ?? 'null') === false) {
             return ['error' => true, 'msg' => "Invalid access attribute {$access} specified."];

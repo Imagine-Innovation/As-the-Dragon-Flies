@@ -6,6 +6,7 @@ namespace backend\controllers;
 
 use common\components\AppStatus;
 use common\components\AccessRightsManager;
+use common\helpers\AjaxHelper;
 use common\helpers\Status;
 use common\models\Player;
 use common\models\QuestPlayer;
@@ -236,9 +237,9 @@ class PlayerController extends Controller
         if ($uuid !== null) {
             return $uuid;
         }
-        $id = $this->request->get('id');
-        if ($id !== null && is_numeric($id)) {
-            $player = Player::findOne(['id' => (int) $id]);
+        $id = AjaxHelper::getQueryInt($this->request, 'id');
+        if ($id !== null) {
+            $player = Player::findOne(['id' => $id]);
             if ($player !== null && $player->uuid !== null) {
                 return $player->uuid;
             }
