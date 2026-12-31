@@ -78,15 +78,24 @@ final class AjaxHelper
         if ($value === null) {
             return $default;
         }
+        return self::validateIntValue($value, $min, $max);
+    }
+
+    /**
+     * Validates a non-null raw parameter value as an integer, rejecting
+     * booleans, floats and arrays that filter_var() would otherwise coerce.
+     * @param mixed $value The raw parameter value
+     * @param int|null $min Minimum allowed value (null for no minimum)
+     * @param int|null $max Maximum allowed value (null for no maximum)
+     * @return int|null The validated integer, or null if invalid
+     */
+    private static function validateIntValue(mixed $value, ?int $min, ?int $max): ?int
+    {
         if (!is_int($value) && !is_string($value)) {
             return null;
         }
-        $options = self::buildIntFilterOptions($min, $max);
-        $validated = filter_var($value, FILTER_VALIDATE_INT, $options);
-        if ($validated === false) {
-            return null;
-        }
-        return $validated;
+        $validated = filter_var($value, FILTER_VALIDATE_INT, self::buildIntFilterOptions($min, $max));
+        return $validated === false ? null : $validated;
     }
 
     /**
