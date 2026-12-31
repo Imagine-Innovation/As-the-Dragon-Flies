@@ -141,7 +141,7 @@ class AjaxParamsCest
 
     public function testAccessRightAjaxSetAccessRightRejectsInvalidStatus(FunctionalTester $I): void
     {
-        $this->postAjax($I, 'access-right/ajax-set-access-right', ['id' => (string) $this->testUserId, 'access' => 'can_view', 'status' => 'abc']);
+        $this->postAjax($I, 'access-right/ajax-set-access-right', ['id' => '400', 'access' => 'can_view', 'status' => 'abc']);
         $I->seeInSource('"error":true');
         $I->seeInSource('Invalid status value');
     }
