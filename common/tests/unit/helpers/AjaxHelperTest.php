@@ -19,7 +19,7 @@ class AjaxHelperTest extends \Codeception\Test\Unit
     {
         $request = $this->createMock(Request::class);
         $request->method('post')->willReturnCallback(
-            fn($key = null, $default = null) => $key === null ? $postData : ($postData[$key] ?? $default)
+            fn(?string $key = null, mixed $default = null) => $key === null ? $postData : ($postData[$key] ?? $default)
         );
         return $request;
     }
@@ -28,7 +28,7 @@ class AjaxHelperTest extends \Codeception\Test\Unit
     {
         $request = $this->createMock(Request::class);
         $request->method('get')->willReturnCallback(
-            fn($key = null, $default = null) => $key === null ? $getData : ($getData[$key] ?? $default)
+            fn(?string $key = null, mixed $default = null) => $key === null ? $getData : ($getData[$key] ?? $default)
         );
         return $request;
     }
@@ -96,6 +96,20 @@ class AjaxHelperTest extends \Codeception\Test\Unit
     public function testGetPostedIntRejectsFloatString(): void
     {
         $request = $this->createRequestWithPost(['playerId' => '3.14']);
+        $this->assertNull(AjaxHelper::getPostedInt($request, 'playerId'));
+    }
+
+    public function testGetPostedIntRejectsBooleans(): void
+    {
+        foreach ([true, false] as $value) {
+            $request = $this->createRequestWithPost(['playerId' => $value]);
+            $this->assertNull(AjaxHelper::getPostedInt($request, 'playerId'), 'Failed for value: ' . var_export($value, true));
+        }
+    }
+
+    public function testGetPostedIntRejectsFloat(): void
+    {
+        $request = $this->createRequestWithPost(['playerId' => 3.0]);
         $this->assertNull(AjaxHelper::getPostedInt($request, 'playerId'));
     }
 
@@ -186,6 +200,14 @@ class AjaxHelperTest extends \Codeception\Test\Unit
     {
         $request = $this->createRequestWithGet(['n' => '11']);
         $this->assertNull(AjaxHelper::getQueryInt($request, 'n', 3, 1, 10));
+    }
+
+    public function testGetQueryIntRejectsBooleansAndFloats(): void
+    {
+        foreach ([true, false, 3.0] as $value) {
+            $request = $this->createRequestWithGet(['playerId' => $value]);
+            $this->assertNull(AjaxHelper::getQueryInt($request, 'playerId'), 'Failed for value: ' . var_export($value, true));
+        }
     }
 
     public function testGetQueryIntAcceptsAtMaximum(): void

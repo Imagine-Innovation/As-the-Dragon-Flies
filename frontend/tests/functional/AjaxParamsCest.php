@@ -34,10 +34,12 @@ class AjaxParamsCest
     private function createTestUser(): int
     {
         $db = Yii::$app->db;
-        $db->createCommand()->delete('user', ['username' => self::TEST_USERNAME])->execute();
+        // Unique per PHP process so parallel test workers do not collide.
+        $username = self::TEST_USERNAME . '-' . getmypid();
+        $db->createCommand()->delete('user', ['username' => $username])->execute();
         $db->createCommand()->insert('user', [
-            'uuid' => 'ajax-params-tester-uuid',
-            'username' => self::TEST_USERNAME,
+            'uuid' => self::TEST_USERNAME . '-uuid-' . getmypid(),
+            'username' => $username,
             'auth_key' => 'ajax-params-test-auth-key',
             'password_hash' => password_hash('password', PASSWORD_BCRYPT),
             'verification_token' => 'ajax-params-test-verification-token',
@@ -136,5 +138,26 @@ class AjaxParamsCest
     {
         $I->sendAjaxGetRequest($this->routeUrl('quest/ajax-get-messages'), ['playerId' => '1', 'questId' => '1']);
         $I->seeInSource('"error":false');
+    }
+
+    public function testAjaxGetMessagesRejectsMalformedRoundedTime(FunctionalTester $I): void
+    {
+        $I->sendAjaxGetRequest($this->routeUrl('quest/ajax-get-messages'), ['playerId' => '1', 'questId' => '1', 'roundedTime' => 'abc']);
+        $I->seeInSource('"error":true');
+        $I->seeInSource('Invalid rounded time');
+    }
+
+    public function testAjaxTurnRejectsMalformedQuestProgressId(FunctionalTester $I): void
+    {
+        $I->sendAjaxGetRequest($this->routeUrl('game/ajax-turn'), ['questProgressId' => 'abc']);
+        $I->seeInSource('"error":true');
+        $I->seeInSource('Missing quest progress ID');
+    }
+
+    public function testAjaxGetOutcomesRejectsMissingParams(FunctionalTester $I): void
+    {
+        $I->sendAjaxGetRequest($this->routeUrl('game/ajax-get-outcomes'));
+        $I->seeInSource('"error":true');
+        $I->seeInSource('Invalid quest progress or action ID');
     }
 }

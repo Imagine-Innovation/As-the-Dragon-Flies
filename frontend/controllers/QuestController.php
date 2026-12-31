@@ -367,6 +367,9 @@ class QuestController extends Controller
         $playerId = AjaxHelper::getQueryInt($request, 'playerId', null, 0);
         $questId = AjaxHelper::getQueryInt($request, 'questId', null, 0);
         $roundedTime = AjaxHelper::getQueryInt($request, 'roundedTime');
+        if ($roundedTime === null && $request->get('roundedTime') !== null) {
+            return ['error' => true, 'msg' => 'Invalid rounded time'];
+        }
         if ($playerId === null || $questId === null) {
             return ['error' => true, 'msg' => 'Invalid player or quest ID'];
         }
@@ -409,6 +412,9 @@ class QuestController extends Controller
         // the player joins the quest, and they cannot switch it silently.
         $questId = (int) Yii::$app->session->get('questId');
         $after = AjaxHelper::getPostedInt($this->request, 'after');
+        if ($after === null && $this->request->post('after') !== null) {
+            return ['error' => true, 'msg' => 'Invalid event cursor'];
+        }
 
         if ($questId <= 0) {
             return ['error' => true, 'msg' => 'Missing quest ID'];

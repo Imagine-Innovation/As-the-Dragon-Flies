@@ -731,9 +731,12 @@ class PlayerItemController extends Controller
         $playerId = Yii::$app->session->get('playerId');
         $player = FindModelHelper::findPlayer(['id' => $playerId]);
         $itemId = AjaxHelper::getPostedInt($request, 'item_id', null, 0);
-        $status = AjaxHelper::getPostedInt($request, 'status', 0) ?? 0;
+        $status = AjaxHelper::getPostedInt($request, 'status', 0);
         if ($itemId === null) {
             return ['error' => true, 'msg' => 'Invalid item ID'];
+        }
+        if ($status === null) {
+            return ['error' => true, 'msg' => 'Invalid status'];
         }
         $playerItem = FindModelHelper::findPlayerItem(['player_id' => $playerId, 'item_id' => $itemId]);
         return ['error' => false, 'msg' => '', 'player' => $player, 'playerItem' => $playerItem, 'status' => $status];

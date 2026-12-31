@@ -78,7 +78,7 @@ final class AjaxHelper
         if ($value === null) {
             return $default;
         }
-        if (!is_scalar($value)) {
+        if (!is_int($value) && !is_string($value)) {
             return null;
         }
         $options = self::buildIntFilterOptions($min, $max);

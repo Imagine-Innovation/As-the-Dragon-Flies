@@ -95,10 +95,9 @@ class GameController extends Controller
     /**
      * Ajax GET request to retrieve the localized turn description message
      *
-     * @param int|null $questProgressId
      * @return array{error: bool, msg: string, turnMessage?: string}
      */
-    public function actionAjaxTurn(?int $questProgressId = null): array
+    public function actionAjaxTurn(): array
     {
         Yii::$app->response->format = Response::FORMAT_JSON;
 
@@ -106,7 +105,7 @@ class GameController extends Controller
             return ['error' => true, 'msg' => 'Not an Ajax GET request'];
         }
 
-        $id = $questProgressId ?? AjaxHelper::getQueryInt(Yii::$app->request, 'questProgressId', null, 0);
+        $id = AjaxHelper::getQueryInt(Yii::$app->request, 'questProgressId', null, 0);
         if (!$id) {
             return ['error' => true, 'msg' => 'Missing quest progress ID'];
         }
@@ -372,9 +371,14 @@ class GameController extends Controller
      */
     protected function getActionResultLog(Request $getRequest): array
     {
+        $questProgressId = AjaxHelper::getQueryInt($getRequest, 'questProgressId');
+        $actionId = AjaxHelper::getQueryInt($getRequest, 'actionId');
+        if ($questProgressId === null || $actionId === null) {
+            return ['error' => true, 'msg' => 'Invalid quest progress or action ID'];
+        }
         $param = [
-            'quest_progress_id' => AjaxHelper::getQueryInt($getRequest, 'questProgressId'),
-            'action_id' => AjaxHelper::getQueryInt($getRequest, 'actionId'),
+            'quest_progress_id' => $questProgressId,
+            'action_id' => $actionId,
         ];
         $dialogLog = $getRequest->get('dialogLog');
         Yii::debug("*** debug *** - getActionResultLog - param=" . print_r($param, true));
@@ -449,6 +453,9 @@ class GameController extends Controller
         }
 
         $actionLog = $this->getActionResultLog(Yii::$app->request);
+        if ($actionLog['error'] ?? false) {
+            return ['error' => true, 'msg' => 'Invalid quest progress or action ID'];
+        }
         Yii::debug($actionLog);
         $content = $this->renderPartial('ajax/outcomes', $actionLog);
         return [
@@ -483,7 +490,13 @@ class GameController extends Controller
         // Set the context of the QuestManager to the current QuestProgress
         $questManager = new QuestManager(['questProgress' => $questProgress]);
         $nextMissionId = AjaxHelper::getPostedInt($request, 'nextMissionId');
+        if ($nextMissionId === null && $request->post('nextMissionId') !== null) {
+            return ['error' => true, 'msg' => 'Invalid next mission ID'];
+        }
         $currentMissionId = AjaxHelper::getPostedInt($request, 'missionId', 0);
+        if ($currentMissionId === null) {
+            return ['error' => true, 'msg' => 'Invalid mission ID'];
+        }
 
         $remainingActions = $questProgress->remainingActions;
         if ($remainingActions) {
