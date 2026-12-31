@@ -4,7 +4,7 @@ title: "Backend (admin and authoring)"
 description: "Administration and campaign-authoring application: story, chapter, mission and RPG entity CRUD, KPI dashboard and database monitoring."
 tags: [architecture, backend]
 status: stable
-generated: { by: vibe/1.0, at: 2026-01-01T00:00:00+00:00 }
+generated: { by: vibe/1.0, at: 2026-12-31T19:50:51+00:00 }
 # verified: { by: François Gros, at: 2026-12-10T16:30:00+01:00 }
 # stale_after: YYYY-MM-DDT00:00:00Z
 sources:

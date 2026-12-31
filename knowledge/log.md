@@ -1,9 +1,7 @@
 # Project Memory Update Log
 
-## 2026-01-01
-* **Update**: Apply AjaxHelper int/bool parameter validation to backend AJAX controllers (Item, Image, AccessRight, User, Player) instead of raw `post()`/`get()` calls and `(int)` casts, with functional tests in [backend](/architecture/backend.md) (vibe/backend-ajax-helper-227014).
-
 ## 2026-12-31
+* **Update**: Apply AjaxHelper int/bool parameter validation to backend AJAX controllers (Item, Image, AccessRight, User, Player, Search) instead of raw `post()`/`get()` calls and `(int)` casts, with functional tests in [backend](/architecture/backend.md) (vibe/backend-ajax-helper-227014).
 * **Update**: Extend AjaxHelper with boolean POST and GET (query string) parameter validation (getPostedBool, getQueryInt, getQueryBool) and apply it to frontend AJAX controllers (Game, Quest, PlayerItem, PlayerCart, Wizard, PlayerBuilder) instead of raw `post()`/`get()` calls and `(int)` casts, with unit and functional tests in [common](/architecture/common.md) (vibe/ajax-helper-8ec8eb).
 
 ## 2026-12-26

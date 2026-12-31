@@ -2,6 +2,7 @@
 
 namespace backend\controllers;
 
+use common\helpers\AjaxHelper;
 use common\helpers\FileHelper;
 use Yii;
 use yii\filters\AccessControl;
@@ -273,7 +274,10 @@ class SearchController extends Controller
         $request = Yii::$app->request;
         $valueType = $request->get('valueType');
         $search = $request->get('search');
-        $parentId = (int) $request->get('parentId');
+        $parentId = AjaxHelper::getQueryInt($request, 'parentId');
+        if ($parentId === null && $request->get('parentId') !== null) {
+            return ['error' => true, 'msg' => 'Invalid parent ID'];
+        }
         $folder = $request->get('folder');
 
         return $this->searchBrocker($valueType, $search ?? '', $parentId, $folder);

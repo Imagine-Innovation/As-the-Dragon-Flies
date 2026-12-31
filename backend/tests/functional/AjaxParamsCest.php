@@ -23,10 +23,12 @@ class AjaxParamsCest
 
     private string $csrfToken = '';
 
+    private int $testUserId = 0;
+
     public function _before(FunctionalTester $I): void
     {
-        $userId = $this->createTestUser();
-        $I->amLoggedInAs($userId);
+        $this->testUserId = $this->createTestUser();
+        $I->amLoggedInAs($this->testUserId);
         $I->amOnRoute('site/index');
         $this->csrfToken = (string) $I->grabAttributeFrom('input[name=_csrf-backend]', 'value');
     }
@@ -34,17 +36,21 @@ class AjaxParamsCest
     private function createTestUser(): int
     {
         $db = Yii::$app->db;
+        $pid = getmypid();
         // Unique per PHP process so parallel test workers do not collide.
-        $username = self::TEST_USERNAME . '-' . getmypid();
+        $username = self::TEST_USERNAME . '-' . $pid;
         $db->createCommand()->delete('user', ['username' => $username])->execute();
         $db->createCommand()->insert('user', [
-            'uuid' => self::TEST_USERNAME . '-uuid-' . getmypid(),
+            'uuid' => self::TEST_USERNAME . '-uuid-' . $pid,
             'username' => $username,
             'auth_key' => 'ajax-params-test-auth-key',
             'password_hash' => password_hash('password', PASSWORD_BCRYPT),
             'verification_token' => 'ajax-params-test-verification-token',
-            'email' => 'ajax-params-backend-tester@example.com',
+            'email' => 'ajax-params-backend-tester-' . $pid . '@example.com',
             'status' => AppStatus::ACTIVE->value,
+            'is_admin' => 1,
+            'is_designer' => 1,
+            'is_player' => 0,
             'created_at' => time(),
             'updated_at' => time(),
         ])->execute();
@@ -81,7 +87,7 @@ class AjaxParamsCest
 
     public function testItemAjaxAcceptsValidCurrentTab(FunctionalTester $I): void
     {
-        $this->postAjax($I, 'item/ajax', ['currentTab' => '1']);
+        $this->postAjax($I, 'item/ajax', ['currentTab' => '5']);
         $I->seeInSource('"error":false');
     }
 
@@ -94,7 +100,7 @@ class AjaxParamsCest
 
     public function testImageAjaxAcceptsValidCurrentId(FunctionalTester $I): void
     {
-        $this->postAjax($I, 'image/ajax', ['currentId' => '1']);
+        $this->postAjax($I, 'image/ajax', ['currentId' => '5']);
         $I->seeInSource('"error":false');
     }
 
@@ -135,7 +141,7 @@ class AjaxParamsCest
 
     public function testAccessRightAjaxSetAccessRightRejectsInvalidStatus(FunctionalTester $I): void
     {
-        $this->postAjax($I, 'access-right/ajax-set-access-right', ['id' => '1', 'access' => 'can_view', 'status' => 'abc']);
+        $this->postAjax($I, 'access-right/ajax-set-access-right', ['id' => (string) $this->testUserId, 'access' => 'can_view', 'status' => 'abc']);
         $I->seeInSource('"error":true');
         $I->seeInSource('Invalid status value');
     }
@@ -149,14 +155,14 @@ class AjaxParamsCest
 
     public function testUserAjaxSetRoleRejectsInvalidStatus(FunctionalTester $I): void
     {
-        $this->postAjax($I, 'user/ajax-set-role', ['id' => '1', 'role' => 'designer', 'status' => 'abc']);
+        $this->postAjax($I, 'user/ajax-set-role', ['id' => (string) $this->testUserId, 'role' => 'designer', 'status' => 'abc']);
         $I->seeInSource('"error":true');
         $I->seeInSource('Invalid status value');
     }
 
     public function testUserAjaxSetRoleAcceptsValidParams(FunctionalTester $I): void
     {
-        $this->postAjax($I, 'user/ajax-set-role', ['id' => '1', 'role' => 'designer', 'status' => '1']);
+        $this->postAjax($I, 'user/ajax-set-role', ['id' => (string) $this->testUserId, 'role' => 'designer', 'status' => '1']);
         $I->seeInSource('"error":false');
     }
 }
