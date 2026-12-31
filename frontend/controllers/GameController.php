@@ -489,14 +489,12 @@ class GameController extends Controller
 
         // Set the context of the QuestManager to the current QuestProgress
         $questManager = new QuestManager(['questProgress' => $questProgress]);
-        $nextMissionId = AjaxHelper::getPostedInt($request, 'nextMissionId');
-        if ($nextMissionId === null && $request->post('nextMissionId') !== null) {
-            return ['error' => true, 'msg' => 'Invalid next mission ID'];
+        $missionIds = $this->validateMissionIds($request);
+        if ($missionIds['error']) {
+            return ['error' => true, 'msg' => $missionIds['msg']];
         }
-        $currentMissionId = AjaxHelper::getPostedInt($request, 'missionId', 0);
-        if ($currentMissionId === null) {
-            return ['error' => true, 'msg' => 'Invalid mission ID'];
-        }
+        $nextMissionId = $missionIds['nextMissionId'];
+        $currentMissionId = $missionIds['currentMissionId'];
 
         $remainingActions = $questProgress->remainingActions;
         if ($remainingActions) {
@@ -510,6 +508,26 @@ class GameController extends Controller
         }
         // Move to the next mission
         return $questManager->moveToNextMission($nextMissionId);
+    }
+
+    /**
+     * Validates the optional mission ID parameters of the next-turn request:
+     * a supplied but malformed ID is rejected, while an omitted optional ID
+     * keeps its previous behavior (null next mission, 0 current mission).
+     *
+     * @return array{error: bool, msg: string, nextMissionId: int|null, currentMissionId: int}
+     */
+    private function validateMissionIds(Request $request): array
+    {
+        $nextMissionId = AjaxHelper::getPostedInt($request, 'nextMissionId');
+        if ($nextMissionId === null && $request->post('nextMissionId') !== null) {
+            return ['error' => true, 'msg' => 'Invalid next mission ID', 'nextMissionId' => null, 'currentMissionId' => 0];
+        }
+        $currentMissionId = AjaxHelper::getPostedInt($request, 'missionId', 0);
+        if ($currentMissionId === null) {
+            return ['error' => true, 'msg' => 'Invalid mission ID', 'nextMissionId' => $nextMissionId, 'currentMissionId' => 0];
+        }
+        return ['error' => false, 'msg' => '', 'nextMissionId' => $nextMissionId, 'currentMissionId' => $currentMissionId];
     }
 
     /**
